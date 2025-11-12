@@ -6,10 +6,18 @@ datasource db {
 generator client {
   provider = "prisma-client-js"
 }
+enum Role {
+  STUDENT
+  CLUB
+  MENTOR
+}
 
 model User {
   id        Int      @id @default(autoincrement())
   name      String
   email     String   @unique
+  password  String
+  role      Role     @default(STUDENT)
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
