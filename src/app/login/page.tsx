@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import {useRouter} from "next/navigation";
 
 // Define a User type to represent the logged user data
 type User = {
@@ -16,6 +17,8 @@ export default function LoginPage() {
     const [password, setPassword] = useState("");
     const [role, setRole] = useState("STUDENT"); // Default role
     const[loggedUser, setLoggedUser] = useState<User | null>(null); // State to store logged user data
+
+    const router = useRouter();
 
     // Check if user data exists in local storage on component mount
     useEffect(() => {
@@ -46,7 +49,14 @@ export default function LoginPage() {
 
             setLoggedUser(data.user); // Update the logged user state
 
-            alert("Login successful!");
+            // Redirect to the appropriate dashboard based on user role
+            if (data.user.role === "STUDENT") {
+                router.push("/dashboard/student");
+            } else if (data.user.role === "CLUB") {
+                router.push("/dashboard/club"); 
+            } else if (data.user.role === "MENTOR") {
+                router.push("/dashboard/mentor");
+            }
         } else {
             // Handle login error (e.g., display error message)
             alert(data.error || "Login failed");
