@@ -89,8 +89,8 @@ export default function LoginPage() {
                 <div>
                     <select value={role} onChange={(e) => setRole(e.target.value)}>
                         <option value="STUDENT">Student</option>
-                        <option value="CLUB">Teacher</option>
-                        <option value="MENTOR">Admin</option>
+                        <option value="CLUB">Club</option>
+                        <option value="MENTOR">Mentor</option>
                     </select>
                 </div>
 
