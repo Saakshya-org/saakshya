@@ -13,14 +13,13 @@ type Event = {
 
 export default function ClubEventsPage() {
     const [events, setEvents] = useState<Event[]>([]); // Define the type of events state
-    const [loading, setLoading] = useState(true); // Add loading state
-    const [error, setError] = useState(""); // Add error state
+    const [loading, setLoading] = useState(true); 
+    const [error, setError] = useState("");
 
     useEffect(() => {
         // Function to fetch events from the API
         async function fetchEvents() {
             const token = localStorage.getItem("token");
-            console.log("Token:", token); // check if token exists
 
             const res = await fetch("/api/events", {
                 headers: {
@@ -29,8 +28,6 @@ export default function ClubEventsPage() {
             });
 
             const data = await res.json();
-            console.log("Response status:", res.status); // check status
-            console.log("Response data:", data); // check what came back
 
             if (res.ok) {
                 setEvents(data.events);

@@ -22,6 +22,7 @@ model User {
   updatedAt DateTime @updatedAt
 
   events Event[]
+  registrations Registration[]
 }
 
 model Event {
@@ -34,5 +35,15 @@ model Event {
   clubId Int
   club   User @relation(fields: [clubId], references: [id])
 
+  createdAt DateTime @default(now())
+  registrations Registration[] 
+}
+
+model Registration {
+  id        Int      @id @default(autoincrement())
+  studentId Int
+  eventId   Int
+  student   User     @relation(fields: [studentId], references: [id])
+  event     Event    @relation(fields: [eventId], references: [id])
   createdAt DateTime @default(now())
 }
