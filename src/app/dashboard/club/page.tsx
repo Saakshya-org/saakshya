@@ -19,7 +19,7 @@ export default function ClubDashboard() {
             </button>
 
             <button
-                onClick={() => router.push('/dashboard/club/events')}
+                onClick={() => router.push('/dashboard/club/event')}
                 style={{ marginRight: "20px" }}
             >
             View My Events
