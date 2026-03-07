@@ -1,34 +1,14 @@
 import { NextResponse } from 'next/server'; // API route handler for Next.js
 import { PrismaClient } from '@prisma/client'; // Prisma Client for database interactions
-import jwt from 'jsonwebtoken'; 
+
+// Import the getUserFromToken function to authenticate users
+import { getUserFromToken } from '@/lib/auth';
 
 const prisma = new PrismaClient();
-const SECRET_KEY = process.env.JWT_SECRET || 'mysecretkey';
-
-// Helper function to extract user info from JWT token
-function getUserFromToken(request: Request) {
-  const authHeader = request.headers.get('Authorization'); 
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return null;
-  }
-
-  const token = authHeader.split(' ')[1];
-  try {
-    const decoded = jwt.verify(token, SECRET_KEY) as{
-      id: number;
-      email: string;
-      role: string;
-    };
-    return decoded;
-  } catch {
-    return null;
-  }
-}
-
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
+    const body = await request.json(); 
     const user = getUserFromToken(request);
 
     if (!user) {
