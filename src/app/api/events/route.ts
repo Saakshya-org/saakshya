@@ -66,17 +66,23 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Ensure the user is a club
-    if (user.role !== "CLUB") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    // If the user is a club, return only their events. If the user is a student, return all events.
+    if (user.role === "CLUB") {
+      const events = await prisma.event.findMany({
+        where: { clubId: user.id },
+        orderBy: { date: "asc" },
+      });
+      return NextResponse.json({ events });
     }
 
-    const events = await prisma.event.findMany({
-      where: { clubId: user.id },
-      orderBy: { date: 'asc' },
-    });
+    if (user.role === "STUDENT") {
+      const events = await prisma.event.findMany({
+        orderBy: { date: "asc" },
+      });
+      return NextResponse.json({ events });
+    }
 
-    return NextResponse.json({ events });
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   } catch (error) {
     console.error('Error fetching events:', error);
