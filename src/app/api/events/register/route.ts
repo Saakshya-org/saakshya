@@ -26,6 +26,20 @@ export async function POST(request: Request) {
             return NextResponse.json({ error: 'Missing eventId' }, { status: 400 });
         }
 
+        const existingRegistration = await prisma.registration.findFirst({
+            where: {
+                studentId: user.id,
+                eventId,
+            },
+        });
+
+        if (existingRegistration) {
+            return NextResponse.json(
+                { error: 'Already registered for this event' }, 
+                { status: 400 }
+            );
+        }
+
         // Create a new registration record (new table row) in the database linking the student to the event
         const registration = await prisma.registration.create({
             data: {
