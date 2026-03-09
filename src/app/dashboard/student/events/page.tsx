@@ -17,6 +17,7 @@ export default function StudentEventsPage() {
     const [error, setError] = useState("");
 
     // useEffect runs once only
+    // fetches all events from the backend and sets them in state
     useEffect(() => {
         async function fetchEvents() {
             const token = localStorage.getItem("token");
@@ -41,6 +42,7 @@ export default function StudentEventsPage() {
         fetchEvents();
     }, []);
 
+    // handles event registration by sending a POST request to the backend with the event ID
     async function handleRegister(eventId: number) {
         const token = localStorage.getItem("token");
 
