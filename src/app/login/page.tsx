@@ -5,9 +5,12 @@ export default function LoginPage(){
     const[password,setPassword]=useState("");
     const[role,setRole]=useState("STUDENT");
     const[message,setMessage]=useState("");
+    const [messageType, setMessageType] = useState("");
+    const[loading,setLoading]=useState(false);
 
     const handleSubmit=async(e:React.FormEvent)=>{
         e.preventDefault();
+        setLoading(true);
 
         const response=await fetch("/api/login",{
             method:"POST",
@@ -17,17 +20,23 @@ export default function LoginPage(){
             body:JSON.stringify({
                 email,password,role,}),
         });
+        setLoading(false);
+        const data=await response.json();
         if(response.ok)
         {
             setMessage("Login Successful");
+            setMessageType("success");
         }
         else{
             setMessage("Login Failed");
+            setMessageType("error");
         }
     }
     return (    
         <div className="min-h-screen bg-gray-200 flex items-center justify-center">
             <div className="bg-white p-8 rounded-xl shadow-md w-[400px]">
+                <a href="/" className="text-sm text-blue-600 hover:underline mb-4 inline-block">
+                Back to Home</a>
                 <h1 className="text-2xl font-bold text-center">
                     Welcome Back
                 </h1>
@@ -68,12 +77,17 @@ export default function LoginPage(){
                     </select>
                     <button
                         type="submit"
+                        disabled={loading}
                         className="w-full mt-6 bg-blue-600 text-white p-2 rounded-lg hover:bg-blue-700 transition">
-                            Sign In
+                            {loading ? "Signing In...": "Sign In"}
                         </button>
                 </form>
                 {message && (
-                    <p className="mt-4 text-center text-sm text-red-500">
+                    <p className={`mt-4 text-center text-sm font-medium ${
+                    messageType === "success"
+                    ? "text-green-600"
+                    : "text-red-600"}`}
+                    >
                         {message}
                     </p>
                 )}
