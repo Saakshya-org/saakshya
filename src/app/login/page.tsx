@@ -2,7 +2,14 @@
 import { useState,useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Mail, Lock } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 
+type User={
+  id:number;
+  name:string;
+  email:string;
+  role: string;
+};
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -13,7 +20,14 @@ export default function LoginPage() {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [loggedUser, setLoggedUser] = useState<User | null>(null);
-
+  const searchParams = useSearchParams();
+  useEffect(() => {
+    const roleFromUrl = searchParams.get("role");
+    if (roleFromUrl) {
+      setRole(roleFromUrl);
+    }
+  }, [searchParams]);
+  
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -54,7 +68,7 @@ export default function LoginPage() {
     }
   }, []);
   return (
-    <div className="min-h-screen bg-purple-100 flex items-center justify-center">
+    <div className="min-h-screen bg-gradient-to-br from-purple-200 via-white to-purple-300 flex items-center justify-center">
       <div className="bg-white p-8 rounded-xl shadow-md w-[400px]">
         <a
           href="/"
