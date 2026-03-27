@@ -40,6 +40,8 @@ export async function POST(request: Request) {
         location,
         date: new Date(date),
         clubId: user.id, // Associate event with the club user
+        type: "CS",      // ✅ ADD THIS
+        csHours: 2,      // ✅ optional but good to include
       },
     });
 

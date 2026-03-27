@@ -7,6 +7,7 @@ export default function PostEventPage() {
   const [description, setDescription] = useState("");
   const [location, setLocation] = useState("");
   const [date, setDate] = useState("");
+  const [csHours, setCsHours] = useState(0);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -24,6 +25,7 @@ export default function PostEventPage() {
         description,
         location,
         date,
+        csHours
       }),
     });
 
@@ -73,7 +75,17 @@ export default function PostEventPage() {
           />
         </div>
 
+        <div>
+          <input
+            type="number"
+            placeholder="CS Hours"
+            value={csHours}
+            onChange={(e) => setCsHours(Number(e.target.value))}
+          />
+        </div>
+
         <button type="submit">Create Event</button>
+
       </form>
     </main>
   );
