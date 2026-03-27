@@ -25,6 +25,11 @@ model User {
   registrations Registration[]
 }
 
+enum EventType {
+  CS
+  GP
+}
+
 model Event {
   id          Int      @id @default(autoincrement())
   title       String
@@ -33,6 +38,9 @@ model Event {
   date        DateTime
 
   clubId Int
+
+  type        EventType 
+  csHours     Int?
   club   User @relation(fields: [clubId], references: [id])
 
   createdAt DateTime @default(now())
