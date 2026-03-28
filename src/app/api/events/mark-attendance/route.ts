@@ -16,9 +16,12 @@ export async function POST(request: Request) {
             );
         }
 
-        const { eventId, studentId } = await request.json();
+        const { eventId, studentIds } = await request.json() as {
+            eventId: number;
+            studentIds: number[];
+        };
 
-        if (!eventId || !studentId) {
+        if (!eventId || !studentIds || studentIds.length === 0) {
             return NextResponse.json(
                 { error: "Missing required fields: eventId and studentId" },
                 { status: 400 } // Bad Request
@@ -41,7 +44,7 @@ export async function POST(request: Request) {
         await prisma.registration.updateMany({
             where: {
                 eventId,
-                studentId: studentId,
+                studentId: { in: studentIds },
             },
             data: {
                 attended: true,
