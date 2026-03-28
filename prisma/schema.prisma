@@ -54,4 +54,6 @@ model Registration {
   student   User     @relation(fields: [studentId], references: [id])
   event     Event    @relation(fields: [eventId], references: [id])
   createdAt DateTime @default(now())
+
+  attended Boolean @default(false)
 }

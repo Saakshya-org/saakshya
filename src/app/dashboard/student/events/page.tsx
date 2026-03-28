@@ -8,8 +8,8 @@ type Event = {
     description: string,
     location: string,
     date: string,
-    csHours: number | null,   // ✅ add this
-    type: "CS" | "GP"         // ✅ add this
+    csHours: number | null,   
+    type: "CS" | "GP"         
     createdAt: string
 };
 
