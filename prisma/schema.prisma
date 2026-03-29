@@ -1,49 +1,47 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
-generator client {
-  provider = "prisma-client-js"
-}
-enum Role {
-  STUDENT
-  CLUB
-  MENTOR
-}
-
 model User {
-  id        Int      @id @default(autoincrement())
-  name      String
-  email     String   @unique
-  password  String
-  role      Role     @default(STUDENT)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  events Event[]
+  id            Int            @id @default(autoincrement())
+  name          String
+  email         String         @unique
+  createdAt     DateTime       @default(now())
+  password      String
+  role          Role           @default(STUDENT)
+  updatedAt     DateTime       @updatedAt
+  events        Event[]
   registrations Registration[]
 }
 
 model Event {
-  id          Int      @id @default(autoincrement())
-  title       String
-  description String
-  location    String
-  date        DateTime
-
-  clubId Int
-  club   User @relation(fields: [clubId], references: [id])
-
-  createdAt DateTime @default(now())
-  registrations Registration[] 
+  id            Int            @id @default(autoincrement())
+  title         String
+  description   String
+  location      String
+  date          DateTime
+  clubId        Int
+  createdAt     DateTime       @default(now())
+  club          User           @relation(fields: [clubId], references: [id])
+  registrations Registration[]
 }
 
 model Registration {
   id        Int      @id @default(autoincrement())
   studentId Int
   eventId   Int
-  student   User     @relation(fields: [studentId], references: [id])
-  event     Event    @relation(fields: [eventId], references: [id])
   createdAt DateTime @default(now())
+  event     Event    @relation(fields: [eventId], references: [id])
+  student   User     @relation(fields: [studentId], references: [id])
+}
+
+enum Role {
+  STUDENT
+  CLUB
+  MENTOR
 }
