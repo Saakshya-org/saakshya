@@ -2,6 +2,15 @@ import { NextResponse } from "next/server";
 import { PrismaClient } from "@prisma/client";
 import { getUserFromToken } from "@/lib/auth";
 
+/*
+    What this page does:
+    - This API route allows club users to mark attendance for their events.
+    - It expects an eventId and a list of studentIds in the request body.
+    - It checks if the event belongs to the club user and if the current time 
+        is within the event's time window before marking attendance.
+
+*/ 
+
 const prisma = new PrismaClient();
 
 // API route to mark attendance for an event
@@ -40,11 +49,23 @@ export async function POST(request: Request) {
             );
         }
 
+        const now = new Date();
+        const start = new Date(event.date);
+        const end = new Date(start.getTime() + 2 * 60 * 60 * 1000); // Assuming a 2-hour event duration
+
+        if (now < start || now > end) {
+            return NextResponse.json(
+                { error: "Attendance can only be marked during the event time window" },
+                { status: 400 }
+            );
+        }
+
         // Mark attendance
         await prisma.registration.updateMany({
             where: {
                 eventId,
                 studentId: { in: studentIds },
+                attended: false, // Only update registrations that haven't been marked as attended yet
             },
             data: {
                 attended: true,
