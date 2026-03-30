@@ -39,6 +39,10 @@ export default function StudentDashboard() {
       <button onClick={() => router.push("/dashboard/student/events")}>
         View Events
       </button>
+
+      <button onClick={() => router.push("/dashboard/student/history")} style={{ marginLeft: "20px" }}>
+        View Event History
+      </button>
     </main>
   );
 }
