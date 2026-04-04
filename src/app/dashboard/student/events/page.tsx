@@ -8,6 +8,8 @@ type Event = {
     description: string,
     location: string,
     date: string,
+    csHours: number | null,   
+    type: "CS" | "GP"         
     createdAt: string
 };
 
@@ -77,6 +79,7 @@ export default function StudentEventsPage() {
                     <p>{event.description}</p>
                     <p>📍 {event.location}</p>
                     <p>📅 {new Date(event.date).toLocaleDateString()}</p>
+                    <p>🎯 CS Hours: {event.csHours ?? "N/A"}</p>
                     <button onClick={() => handleRegister(event.id)}>Register</button>
                 </div>
             ))}

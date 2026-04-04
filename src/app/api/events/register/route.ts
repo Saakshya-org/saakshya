@@ -6,6 +6,7 @@ import { getUserFromToken } from '@/lib/auth';
 
 const prisma = new PrismaClient();
 
+// API route to handle event registrations
 export async function POST(request: Request) {
     try{
         // Parse the request body to get event details

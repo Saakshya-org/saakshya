@@ -214,31 +214,46 @@ export default function Home() {
       </ScrollReveal>
 
       <ScrollReveal>
-        <footer id="contact" className="border-t py-10 px-8">
-          <div className="max-w-6xl mx-auto flex flex-col md:flex-row justify-between gap-8">
-            <div>
-              <h2 className="text-xl font-bold">SAAKSHYA</h2>
-              <p className="text-gray-600 mt-2 max-w-sm">
-                Empowering universities with transparent, role-based tracking
-                for community service and academic growth.
-              </p>
-            </div>
-            <div className="flex gap-10 text-gray-600">
-              <div>
-                <h3 className="font-semibold mb-2"> Contact No: 987654321</h3>
-              </div>
+        <footer
+  id="contact"
+  className="border-t py-10 px-8 backdrop-blur-md bg-white/10 dark:bg-white/5"
+>
+  <div className="max-w-6xl mx-auto flex flex-col md:flex-row gap-8">
 
-              <div>
-                <h3 className="font-semibold mb-2">
-                  Email: saakshya@gmail.com
-                </h3>
-              </div>
-            </div>
-            <div className="text-center text-gray-500 text-sm mt-10">
-              © 2026 SAAKSHYA. All rights reserved.
-            </div>
-          </div>
-        </footer>
+    {/* LEFT */}
+    <div>
+      <h2 className="text-xl font-bold">SAAKSHYA</h2>
+      <p className="text-gray-600 mt-2 max-w-sm">
+        Empowering universities with transparent, role-based tracking
+        for community service and academic growth.
+      </p>
+    </div>
+
+    {/* RIGHT SIDE */}
+    <div className="ml-auto flex flex-col items-end gap-4 text-gray-600">
+
+      <div className="flex flex-col gap-2 items-end">
+        <div>
+          <h3 className="font-semibold mb-2">
+            Contact No: 987654321
+          </h3>
+        </div>
+
+        <div>
+          <h3 className="font-semibold mb-2">
+            Email: saakshya@gmail.com
+          </h3>
+        </div>
+      </div>
+
+      <div className="text-gray-500 text-sm">
+        © 2026 SAAKSHYA. All rights reserved.
+      </div>
+
+    </div>
+
+  </div>
+</footer>
       </ScrollReveal>
     </main>
   );

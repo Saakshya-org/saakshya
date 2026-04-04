@@ -25,6 +25,12 @@ export default function ClubDashboard() {
             View My Events
             </button>
 
+            <button
+                onClick={() => router.push('/dashboard/club/attendance')}
+            >
+            Mark Attendance
+            </button>
+
         </div>
     </main>
   );
