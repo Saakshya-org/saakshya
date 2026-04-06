@@ -4,7 +4,7 @@ import Image from "next/image";
 import ScrollReveal from "@/components/ScrollReveal";
 export default function Home() {
   return (
-    <main className="min-h-screen bg-gradient-to-br from-purple-100 via-white to-purple-200 relative overflow-hidden">
+    <main className="min-h-screen bg-gradient-to-br from-blue-100 via-white to-blue-200 relative overflow-hidden">
       <nav className="flex items-center justify-between px-8 py-4 max-w-6xl mx-auto">
         <h1 className="text-lg font-bold">SAAKSHYA</h1>
         <div className="hidden md:flex gap-8 text-gray-600">

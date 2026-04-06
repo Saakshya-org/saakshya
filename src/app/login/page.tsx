@@ -68,7 +68,7 @@ export default function LoginPage() {
     }
   }, []);
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-200 via-white to-purple-300 flex items-center justify-center">
+    <div className="min-h-screen bg-gradient-to-br from-blue-200 via-white to-blue-300 flex items-center justify-center">
       <div className="bg-white p-8 rounded-xl shadow-md w-[400px]">
         <a
           href="/"
