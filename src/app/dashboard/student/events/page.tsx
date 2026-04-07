@@ -19,17 +19,9 @@ export default function StudentEventsPage() {
   const [error, setError] = useState("");
   const [registeringId, setRegisteringId] = useState<number | null>(null);
 
-<<<<<<< HEAD
-    // useEffect runs once only
-    // fetches all events from the backend and sets them in state
-    useEffect(() => {
-        async function fetchEvents() {
-            const token = localStorage.getItem("token");
-=======
   useEffect(() => {
     async function fetchEvents() {
       const token = localStorage.getItem("token");
->>>>>>> origin/isha
 
       const res = await fetch("/api/events", {
         headers: {
@@ -45,36 +37,7 @@ export default function StudentEventsPage() {
         setError(data.error || "Failed to fetch events");
       }
 
-<<<<<<< HEAD
-            setLoading(false);
-        }
-
-        fetchEvents();
-    }, []);
-
-    // handles event registration by sending a POST request to the backend with the event ID
-    async function handleRegister(eventId: number) {
-        const token = localStorage.getItem("token");
-
-        const res = await fetch("/api/events/register", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${token}`,
-            },
-            body: JSON.stringify({ eventId }),
-        });
-
-        const data = await res.json();
-
-        if (res.ok) {
-            alert("Registered for event!");
-        } else {
-            alert(data.error || "Error registering for event");
-        }
-=======
       setLoading(false);
->>>>>>> origin/isha
     }
 
     fetchEvents();
