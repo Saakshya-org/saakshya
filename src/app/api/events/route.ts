@@ -25,7 +25,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const { title, description, location, date } = body;
+    const { title, description, location, date, type, csHours } = body;
 
     if (!title || !description || !location || !date) {
       return NextResponse.json(
@@ -40,6 +40,8 @@ export async function POST(request: Request) {
         location,
         date: new Date(date),
         clubId: user.id, // Associate event with the club user
+        type,      // ✅ ADD THIS
+        csHours: type === 'CS' ? Number(csHours) : null, // Set csHours only if type is 'CS'
       },
     });
 

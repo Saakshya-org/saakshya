@@ -7,6 +7,8 @@ export default function PostEventPage() {
   const [description, setDescription] = useState("");
   const [location, setLocation] = useState("");
   const [date, setDate] = useState("");
+  const [csHours, setCsHours] = useState(""); // New state for CS hours
+  const [type, setType] = useState("CS"); // Default to 'CS' type
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -24,6 +26,8 @@ export default function PostEventPage() {
         description,
         location,
         date,
+        type,
+        csHours
       }),
     });
 
@@ -73,7 +77,30 @@ export default function PostEventPage() {
           />
         </div>
 
+        <div>
+          <select
+            value={type}
+            onChange={(e) => setType(e.target.value)}
+          >
+            <option value="CS">CS</option>
+            <option value="GP">GP</option>
+          </select>
+        </div>
+
+        
+        {type === "CS" && (
+          <div>
+            <input
+              type="number"
+              placeholder="CS Hours"
+              value={csHours}
+              onChange={(e) => setCsHours(e.target.value)} // Only show CS hours input if type is 'CS'
+            />
+          </div>
+        )}
+
         <button type="submit">Create Event</button>
+
       </form>
     </main>
   );
