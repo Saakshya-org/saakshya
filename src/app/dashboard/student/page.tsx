@@ -1,251 +1,258 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  Clock,
-  Award,
-  Calendar,
-  FileCheck,
-  ArrowUpRight,
-  BookOpen,
-  Upload,
-} from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 
 export default function StudentDashboard() {
-  const [totalCS, setTotalCS] = useState(0);
+  const [csHours, setCsHours] = useState(0);
+  const [history, setHistory] = useState<any[]>([]);
+  const [events, setEvents] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    async function fetchCS() {
-      const token = localStorage.getItem("token");
+    async function fetchData() {
+      try {
+        const token = localStorage.getItem("token");
 
-      const res = await fetch("/api/student/cs-hours", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+        const [csRes, historyRes, eventsRes] = await Promise.all([
+          fetch("/api/student/cs-hours", {
+            headers: { Authorization: `Bearer ${token}` },
+          }),
+          fetch("/api/student/history", {
+            headers: { Authorization: `Bearer ${token}` },
+          }),
+          fetch("/api/events"),
+        ]);
 
-      const data = await res.json();
+        const csData = await csRes.json();
+        const historyData = await historyRes.json();
+        const eventsData = await eventsRes.json();
 
-      if (res.ok) {
-        setTotalCS(data.totalCS);
+        const historyArray = Array.isArray(historyData)
+          ? historyData
+          : historyData?.history || [];
+
+        const eventsArray = Array.isArray(eventsData)
+          ? eventsData
+          : eventsData?.events || [];
+
+        setCsHours(csData?.totalCS || 0);
+        setHistory(historyArray);
+        setEvents(eventsArray);
+        setLoading(false);
+
+        // 🔍 DEBUG (optional)
+        console.log("HISTORY:", historyArray);
+        console.log("EVENTS:", eventsArray);
+      } catch (err) {
+        console.error(err);
       }
     }
 
-    fetchCS();
+    fetchData();
   }, []);
+
+  const REQUIRED_CS = 140;
+  const REQUIRED_GP = 15;
+
+  const csPercent = Math.round((csHours / REQUIRED_CS) * 100);
+
+  // 🔥 MAIN FIX: LINK history → events using eventId
+  const participatedEvents = history
+    .map((item: any) => {
+      const event = events.find((e: any) => e.id === item.eventId);
+
+      return {
+        ...item,
+        event,
+      };
+    })
+    .filter((item: any) => item.event); // only valid ones
+
+  // Certificates (if exist)
+  const certificates = history.filter(
+    (item: any) => item.type === "certificate",
+  );
+
+  const approvedCertificates = certificates.filter(
+    (c: any) => c.status === "approved",
+  );
+
+  const pendingCertificates = certificates.filter(
+    (c: any) => c.status === "pending",
+  );
+
+  // Upcoming events
+  const upcomingEvents = events.filter(
+    (e: any) => new Date(e.date) > new Date(),
+  );
+
+  if (loading) return <div className="p-6">Loading...</div>;
 
   return (
     <div className="space-y-6">
       {/* 🔹 TOP CARDS */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="bg-white rounded-xl p-5 shadow-sm border">
-          <div className="flex justify-between items-center">
-            <h3 className="text-gray-600 text-sm">CS Hours Completed</h3>
-            <Clock className="text-blue-600" size={20} />
-          </div>
-          <h2 className="text-2xl font-bold mt-2">{totalCS}</h2>
-          <p className="text-sm text-gray-500">of 100 required</p>
-          <p className="text-green-600 text-sm mt-1">↑ 12% from last month</p>
-        </div>
-
-        <div className="bg-white rounded-xl p-5 shadow-sm border">
-          <div className="flex justify-between items-center">
-            <h3 className="text-gray-600 text-sm">GP Certificates</h3>
-            <Award className="text-purple-600" size={20} />
-          </div>
-          <h2 className="text-2xl font-bold mt-2">4</h2>
-          <p className="text-sm text-gray-500">of 10 required</p>
-        </div>
-
-        <div className="bg-white rounded-xl p-5 shadow-sm border">
-          <div className="flex justify-between items-center">
-            <h3 className="text-gray-600 text-sm">Events Attended</h3>
-            <Calendar className="text-gray-600" size={20} />
-          </div>
-          <h2 className="text-2xl font-bold mt-2">12</h2>
-          <p className="text-sm text-gray-500">This semester</p>
-        </div>
-
-        <div className="bg-white rounded-xl p-5 shadow-sm border">
-          <div className="flex justify-between items-center">
-            <h3 className="text-gray-600 text-sm">Pending Reviews</h3>
-            <FileCheck className="text-gray-600" size={20} />
-          </div>
-          <h2 className="text-2xl font-bold mt-2">2</h2>
-          <p className="text-sm text-gray-500">Awaiting approval</p>
-        </div>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <StatCard title="CS Hours" value={csHours} sub="/ 140" />
+        <StatCard
+          title="GP Certificates"
+          value={approvedCertificates.length}
+          sub="/ 15"
+        />
+        <StatCard title="Events" value={participatedEvents.length} />
+        <StatCard title="Pending" value={pendingCertificates.length} />
       </div>
 
-      {/* 🔹 MAIN GRID */}
+      {/* 🔹 PROGRESS */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <ProgressCard
+          title="CS Hours Progress"
+          subtitle="Community Service"
+          percent={csPercent}
+          footer1={`Completed: ${csHours} / 140`}
+          footer2={`Remaining: ${140 - csHours}`}
+        />
+
+        <ProgressCard
+          title="GP Certificates"
+          subtitle="General Proficiency"
+          percent={Math.round(
+            (approvedCertificates.length / REQUIRED_GP) * 100,
+          )}
+          footer1={`Verified: ${approvedCertificates.length} / ${REQUIRED_GP}`}
+          footer2={`Pending: ${pendingCertificates.length}`}
+        />
+      </div>
+
+      {/* 🔹 MAIN */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* LEFT SIDE */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* CS HOURS PROGRESS */}
-          <div className="bg-white rounded-xl p-6 shadow-sm border">
-            <div className="flex justify-between items-center mb-4">
-              <div>
-                <h3 className="font-semibold">CS Hours Progress</h3>
-                <p className="text-sm text-gray-500">Community Service</p>
-              </div>
-              <ArrowUpRight className="text-blue-600" />
-            </div>
-
-            <div className="flex justify-center my-6">
-              <div className="relative w-32 h-32">
-                <div className="absolute inset-0 rounded-full border-[10px] border-gray-200"></div>
-                <div className="absolute inset-0 rounded-full border-[10px] border-blue-600 border-t-transparent rotate-[230deg]"></div>
-
-                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="text-xl font-bold">65%</span>
-                  <span className="text-sm text-gray-500">Complete</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="border-t pt-4 text-sm">
-              <div className="flex justify-between">
-                <span>Completed</span>
-                <span>65 / 100 hours</span>
-              </div>
-              <div className="flex justify-between mt-2">
-                <span>Remaining</span>
-                <span>35 hours</span>
-              </div>
-            </div>
-          </div>
-
-          {/* GP CERTIFICATES */}
-          <div className="bg-white rounded-xl p-6 shadow-sm border">
-            <div className="flex justify-between items-center mb-4">
-              <div>
-                <h3 className="font-semibold">GP Certificates</h3>
-                <p className="text-sm text-gray-500">General Proficiency</p>
-              </div>
-              <BookOpen className="text-purple-600" />
-            </div>
-
-            <div className="flex justify-center my-6">
-              <div className="relative w-32 h-32">
-                <div className="absolute inset-0 rounded-full border-[10px] border-gray-200"></div>
-                <div className="absolute inset-0 rounded-full border-[10px] border-purple-600 border-t-transparent rotate-[140deg]"></div>
-
-                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="text-xl font-bold">40%</span>
-                  <span className="text-sm text-gray-500">Complete</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="border-t pt-4 text-sm">
-              <div className="flex justify-between">
-                <span>Verified</span>
-                <span>4 / 10 certificates</span>
-              </div>
-              <div className="flex justify-between mt-2">
-                <span>Pending</span>
-                <span>2 certificates</span>
-              </div>
-            </div>
-          </div>
-
-          {/* RECENT ACTIVITY */}
-          <div className="bg-white rounded-xl shadow-sm border">
-            <div className="p-5 border-b">
-              <h3 className="font-semibold">Recent Activity</h3>
-            </div>
-
-            <div className="p-5 space-y-4">
-              <div className="flex justify-between items-center">
-                <div>
-                  <p className="font-medium">Certificate Submitted</p>
-                  <p className="text-sm text-gray-500">
-                    NSS Camp Volunteer Certificate uploaded
-                  </p>
-                  <p className="text-xs text-gray-400">2 hours ago</p>
-                </div>
-                <span className="text-yellow-600 bg-yellow-100 px-3 py-1 rounded-full text-xs">
-                  Pending
-                </span>
-              </div>
-
-              <div className="flex justify-between items-center">
-                <div>
-                  <p className="font-medium">Event Attended</p>
-                  <p className="text-sm text-gray-500">
-                    Blood Donation Drive - Red Cross Society
-                  </p>
-                  <p className="text-xs text-gray-400">1 day ago</p>
-                </div>
-                <span className="text-green-600 bg-green-100 px-3 py-1 rounded-full text-xs">
-                  Approved
-                </span>
-              </div>
-            </div>
-          </div>
+        {/* 🔥 RECENT ACTIVITY */}
+        <div className="lg:col-span-2">
+          <ActivityCard data={participatedEvents} />
         </div>
 
-        {/* RIGHT SIDE */}
-        <div className="space-y-6">
-          {/* QUICK ACTIONS */}
-          <div className="bg-white rounded-xl p-5 shadow-sm border">
-            <h3 className="font-semibold mb-4">Quick Actions</h3>
-
-            <div className="space-y-3">
-              <button className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white py-2 rounded-lg flex items-center justify-center gap-2">
-                <Upload size={18} />
-                Upload Certificate
-              </button>
-
-              <button className="w-full border py-2 rounded-lg flex items-center justify-center gap-2">
-                <Calendar size={18} />
-                Browse Events
-              </button>
-
-              <button className="w-full border py-2 rounded-lg flex items-center justify-center gap-2">
-                <ArrowUpRight size={18} />
-                View Full Progress
-              </button>
-            </div>
-          </div>
-
-          {/* UPCOMING EVENTS */}
-          <div className="bg-white rounded-xl shadow-sm border">
-            <div className="p-5 border-b">
-              <h3 className="font-semibold">Upcoming Events</h3>
-            </div>
-
-            <div className="p-5 space-y-4">
-              <div className="flex justify-between">
-                <div>
-                  <p className="font-medium">Campus Cleanup Drive</p>
-                  <p className="text-sm text-gray-500">Jan 5, 2025</p>
-                </div>
-                <span className="text-blue-600 text-sm">+3 hrs</span>
-              </div>
-
-              <div className="flex justify-between">
-                <div>
-                  <p className="font-medium">Teaching at Govt. School</p>
-                  <p className="text-sm text-gray-500">Jan 8, 2025</p>
-                </div>
-                <span className="text-blue-600 text-sm">+4 hrs</span>
-              </div>
-
-              <div className="flex justify-between">
-                <div>
-                  <p className="font-medium">Health Awareness Camp</p>
-                  <p className="text-sm text-gray-500">Jan 12, 2025</p>
-                </div>
-                <span className="text-blue-600 text-sm">+5 hrs</span>
-              </div>
-
-              <div className="text-center text-blue-600 text-sm cursor-pointer">
-                View All Events
-              </div>
-            </div>
-          </div>
+        {/* 🔥 UPCOMING EVENTS */}
+        <div>
+          <EventsCard events={upcomingEvents} />
         </div>
       </div>
+    </div>
+  );
+}
+
+// 🔹 COMPONENTS
+
+function StatCard({ title, value, sub }: any) {
+  return (
+    <div className="bg-white rounded-xl p-4 border shadow-sm hover:shadow-lg transition">
+      <p className="text-sm text-gray-500">{title}</p>
+      <h2 className="text-xl font-bold">{value}</h2>
+      {sub && <p className="text-xs text-gray-400">{sub}</p>}
+    </div>
+  );
+}
+
+function ProgressCard({ title, subtitle, percent, footer1, footer2 }: any) {
+  const radius = 40;
+  const stroke = 8;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference - (percent / 100) * circumference;
+
+  return (
+    <div className="bg-white rounded-xl p-4 border shadow-sm hover:shadow-lg transition">
+      <div className="flex justify-between mb-2">
+        <div>
+          <h3 className="text-sm font-medium">{title}</h3>
+          <p className="text-xs text-gray-500">{subtitle}</p>
+        </div>
+        <ArrowUpRight size={16} />
+      </div>
+
+      <div className="flex justify-center my-2">
+        <svg width="90" height="90">
+          <circle
+            cx="45"
+            cy="45"
+            r={radius}
+            stroke="#e5e7eb"
+            strokeWidth={stroke}
+            fill="none"
+          />
+          <circle
+            cx="45"
+            cy="45"
+            r={radius}
+            stroke="#4f46e5"
+            strokeWidth={stroke}
+            fill="none"
+            strokeDasharray={circumference}
+            strokeDashoffset={offset}
+            strokeLinecap="round"
+          />
+          <text x="50%" y="50%" textAnchor="middle" dy=".3em">
+            {percent}%
+          </text>
+        </svg>
+      </div>
+
+      <div className="flex justify-between text-xs border-t pt-2">
+        <span>{footer1}</span>
+        <span>{footer2}</span>
+      </div>
+    </div>
+  );
+}
+
+function ActivityCard({ data }: any) {
+  if (!data.length) return <Empty text="No activity yet" />;
+
+  return (
+    <div className="bg-white rounded-xl border shadow-sm">
+      <div className="p-4 border-b font-semibold text-sm">Recent Activity</div>
+
+      <div className="p-4 space-y-3">
+        {data.slice(0, 5).map((item: any) => (
+          <div key={item.id} className="flex justify-between">
+            <div>
+              <p className="text-sm font-medium">{item.event.title}</p>
+              <p className="text-xs text-gray-500">
+                {new Date(item.event.date).toLocaleDateString()}
+              </p>
+            </div>
+
+            <span className="text-xs px-2 py-1 bg-green-100 text-green-600 rounded">
+              {item.status}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function EventsCard({ events }: any) {
+  if (!events.length) return <Empty text="No upcoming events" />;
+
+  return (
+    <div className="bg-white rounded-xl border shadow-sm">
+      <div className="p-4 border-b font-semibold text-sm">Upcoming Events</div>
+
+      <div className="p-4 space-y-3">
+        {events.slice(0, 3).map((event: any) => (
+          <div key={event.id}>
+            <p className="text-sm font-medium">{event.title}</p>
+            <p className="text-xs text-gray-500">{event.date}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Empty({ text }: any) {
+  return (
+    <div className="bg-white rounded-xl p-4 text-center text-gray-500 border text-sm">
+      {text}
     </div>
   );
 }
