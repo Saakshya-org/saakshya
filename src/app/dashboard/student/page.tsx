@@ -3,9 +3,18 @@
 import { useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 
+type HistoryEvent = {
+  eventId: number;
+  title: string;
+  date: string;
+  club: string;
+  csHours?: number;
+};
+
 export default function StudentDashboard() {
   const [csHours, setCsHours] = useState(0);
-  const [history, setHistory] = useState<any[]>([]);
+  const [csHistory, setCsHistory] = useState<HistoryEvent[]>([]);
+  const [gpHistory, setGpHistory] = useState<HistoryEvent[]>([]);
   const [events, setEvents] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -28,24 +37,19 @@ export default function StudentDashboard() {
         const historyData = await historyRes.json();
         const eventsData = await eventsRes.json();
 
-        const historyArray = Array.isArray(historyData)
-          ? historyData
-          : historyData?.history || [];
-
+        // 🔥 SAFE EVENTS FIX
         const eventsArray = Array.isArray(eventsData)
           ? eventsData
           : eventsData?.events || [];
 
         setCsHours(csData?.totalCS || 0);
-        setHistory(historyArray);
+        setCsHistory(historyData?.csHistory || []);
+        setGpHistory(historyData?.gpHistory || []);
         setEvents(eventsArray);
-        setLoading(false);
 
-        // 🔍 DEBUG (optional)
-        console.log("HISTORY:", historyArray);
-        console.log("EVENTS:", eventsArray);
+        setLoading(false);
       } catch (err) {
-        console.error(err);
+        console.error("Dashboard error:", err);
       }
     }
 
@@ -57,50 +61,30 @@ export default function StudentDashboard() {
 
   const csPercent = Math.round((csHours / REQUIRED_CS) * 100);
 
-  // 🔥 MAIN FIX: LINK history → events using eventId
-  const participatedEvents = history
-    .map((item: any) => {
-      const event = events.find((e: any) => e.id === item.eventId);
+  // 🔥 COMBINE HISTORY (CORE FIX)
+  const allActivity = [...csHistory, ...gpHistory];
 
-      return {
-        ...item,
-        event,
-      };
-    })
-    .filter((item: any) => item.event); // only valid ones
+  const totalEvents = allActivity.length;
 
-  // Certificates (if exist)
-  const certificates = history.filter(
-    (item: any) => item.type === "certificate",
-  );
+  // 🔥 SAFE EVENTS USAGE
+  const safeEvents = Array.isArray(events) ? events : [];
 
-  const approvedCertificates = certificates.filter(
-    (c: any) => c.status === "approved",
-  );
-
-  const pendingCertificates = certificates.filter(
-    (c: any) => c.status === "pending",
-  );
-
-  // Upcoming events
-  const upcomingEvents = events.filter(
+  const upcomingEvents = safeEvents.filter(
     (e: any) => new Date(e.date) > new Date(),
   );
 
-  if (loading) return <div className="p-6">Loading...</div>;
+  if (loading) {
+    return <div className="p-6">Loading dashboard...</div>;
+  }
 
   return (
     <div className="space-y-6">
       {/* 🔹 TOP CARDS */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <StatCard title="CS Hours" value={csHours} sub="/ 140" />
-        <StatCard
-          title="GP Certificates"
-          value={approvedCertificates.length}
-          sub="/ 15"
-        />
-        <StatCard title="Events" value={participatedEvents.length} />
-        <StatCard title="Pending" value={pendingCertificates.length} />
+        <StatCard title="GP Certificates" value={gpHistory.length} sub="/ 15" />
+        <StatCard title="Events" value={totalEvents} />
+        <StatCard title="Activity" value={allActivity.length} />
       </div>
 
       {/* 🔹 PROGRESS */}
@@ -109,18 +93,16 @@ export default function StudentDashboard() {
           title="CS Hours Progress"
           subtitle="Community Service"
           percent={csPercent}
-          footer1={`Completed: ${csHours} / 140`}
-          footer2={`Remaining: ${140 - csHours}`}
+          footer1={`Completed: ${csHours} / ${REQUIRED_CS}`}
+          footer2={`Remaining: ${Math.max(REQUIRED_CS - csHours, 0)}`}
         />
 
         <ProgressCard
           title="GP Certificates"
           subtitle="General Proficiency"
-          percent={Math.round(
-            (approvedCertificates.length / REQUIRED_GP) * 100,
-          )}
-          footer1={`Verified: ${approvedCertificates.length} / ${REQUIRED_GP}`}
-          footer2={`Pending: ${pendingCertificates.length}`}
+          percent={Math.round((gpHistory.length / REQUIRED_GP) * 100)}
+          footer1={`Verified: ${gpHistory.length} / ${REQUIRED_GP}`}
+          footer2={`Pending: 0`}
         />
       </div>
 
@@ -128,7 +110,7 @@ export default function StudentDashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* 🔥 RECENT ACTIVITY */}
         <div className="lg:col-span-2">
-          <ActivityCard data={participatedEvents} />
+          <ActivityCard data={allActivity} />
         </div>
 
         {/* 🔥 UPCOMING EVENTS */}
@@ -204,24 +186,31 @@ function ProgressCard({ title, subtitle, percent, footer1, footer2 }: any) {
 }
 
 function ActivityCard({ data }: any) {
-  if (!data.length) return <Empty text="No activity yet" />;
+  if (!data.length) {
+    return (
+      <div className="bg-white rounded-xl p-4 border text-center text-gray-500 text-sm">
+        No recent activity
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white rounded-xl border shadow-sm">
       <div className="p-4 border-b font-semibold text-sm">Recent Activity</div>
 
       <div className="p-4 space-y-3">
-        {data.slice(0, 5).map((item: any) => (
-          <div key={item.id} className="flex justify-between">
+        {data.slice(0, 5).map((item: any, index: number) => (
+          <div key={index} className="flex justify-between">
             <div>
-              <p className="text-sm font-medium">{item.event.title}</p>
-              <p className="text-xs text-gray-500">
-                {new Date(item.event.date).toLocaleDateString()}
+              <p className="text-sm font-medium">{item.title}</p>
+              <p className="text-xs text-gray-500">{item.club}</p>
+              <p className="text-xs text-gray-400">
+                {new Date(item.date).toLocaleDateString()}
               </p>
             </div>
 
             <span className="text-xs px-2 py-1 bg-green-100 text-green-600 rounded">
-              {item.status}
+              Done
             </span>
           </div>
         ))}
@@ -231,7 +220,13 @@ function ActivityCard({ data }: any) {
 }
 
 function EventsCard({ events }: any) {
-  if (!events.length) return <Empty text="No upcoming events" />;
+  if (!events.length) {
+    return (
+      <div className="bg-white rounded-xl p-4 border text-center text-gray-500 text-sm">
+        No upcoming events
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white rounded-xl border shadow-sm">
@@ -241,18 +236,12 @@ function EventsCard({ events }: any) {
         {events.slice(0, 3).map((event: any) => (
           <div key={event.id}>
             <p className="text-sm font-medium">{event.title}</p>
-            <p className="text-xs text-gray-500">{event.date}</p>
+            <p className="text-xs text-gray-500">
+              {new Date(event.date).toLocaleDateString()}
+            </p>
           </div>
         ))}
       </div>
-    </div>
-  );
-}
-
-function Empty({ text }: any) {
-  return (
-    <div className="bg-white rounded-xl p-4 text-center text-gray-500 border text-sm">
-      {text}
     </div>
   );
 }
