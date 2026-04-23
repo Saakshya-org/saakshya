@@ -19,12 +19,9 @@ export default function ClubEventsPage() {
     useEffect(() => {
         // Function to fetch events from the API
         async function fetchEvents() {
-            const token = localStorage.getItem("token");
 
             const res = await fetch("/api/events", {
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                },
+                credentials: "include",
             });
 
             const data = await res.json();

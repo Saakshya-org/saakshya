@@ -21,16 +21,18 @@ export default function StudentDashboard() {
   useEffect(() => {
     async function fetchData() {
       try {
-        const token = localStorage.getItem("token");
+        
 
         const [csRes, historyRes, eventsRes] = await Promise.all([
           fetch("/api/student/cs-hours", {
-            headers: { Authorization: `Bearer ${token}` },
+            credentials: "include"
           }),
           fetch("/api/student/history", {
-            headers: { Authorization: `Bearer ${token}` },
+            credentials: "include"
           }),
-          fetch("/api/events"),
+          fetch("/api/events", {
+            credentials: "include"
+          }),
         ]);
 
         const csData = await csRes.json();

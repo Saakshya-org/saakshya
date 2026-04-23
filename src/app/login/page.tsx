@@ -4,12 +4,6 @@ import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Mail, Lock } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 
-type User={
-  id:number;
-  name:string;
-  email:string;
-  role: string;
-};
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -19,11 +13,10 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
-  const [loggedUser, setLoggedUser] = useState<User | null>(null);
   const searchParams = useSearchParams();
   useEffect(() => {
     const roleFromUrl = searchParams.get("role");
-    if (roleFromUrl) {
+    if (roleFromUrl !== null) {
       setRole(roleFromUrl);
     }
   }, [searchParams]);
@@ -42,15 +35,13 @@ export default function LoginPage() {
         password,
         role,
       }),
+      credentials: "include", // ✅ Ensure cookies are included in the request
     });
     setLoading(false);
     const data = await response.json();
     if (response.ok) {
       setMessage("Login Successful");
       setMessageType("success");
-      localStorage.setItem("user", JSON.stringify(data.user));
-      localStorage.setItem("token", data.token);
-      setLoggedUser(data.user);
       setTimeout(() => {
         if (role === "STUDENT") router.push("/dashboard/student");
         else if (role === "CLUB") router.push("/dashboard/club");
@@ -61,12 +52,7 @@ export default function LoginPage() {
       setMessageType("error");
     }
   };
-  useEffect(() => {
-    const savedUser = localStorage.getItem("user");
-    if (savedUser) {
-      setLoggedUser(JSON.parse(savedUser));
-    }
-  }, []);
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-200 via-white to-blue-300 flex items-center justify-center">
       <div className="bg-white p-8 rounded-xl shadow-md w-[400px]">

@@ -21,12 +21,9 @@ export default function StudentEventsPage() {
 
   useEffect(() => {
     async function fetchEvents() {
-      const token = localStorage.getItem("token");
 
       const res = await fetch("/api/events", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        credentials: "include", // Ensure cookies are included in the request
       });
 
       const data = await res.json();
@@ -46,14 +43,12 @@ export default function StudentEventsPage() {
   async function handleRegister(eventId: number) {
     setRegisteringId(eventId);
 
-    const token = localStorage.getItem("token");
-
     const res = await fetch("/api/events/register", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
       },
+      credentials: "include",
       body: JSON.stringify({ eventId }),
     });
 

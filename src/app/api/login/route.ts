@@ -38,9 +38,9 @@ export async function POST(req: Request) {
       { expiresIn: "1h" }
     );
 
-    return NextResponse.json({
+    // ✅ Send response with user info and set cookie
+    const response = NextResponse.json({
       message: "Login successful",
-      token,
       user: {
         id: user.id,
         name: user.name,
@@ -48,6 +48,17 @@ export async function POST(req: Request) {
         role: user.role,
       },
     });
+
+    // ✅ Set cookie instead of sending token
+    response.cookies.set("token", token, {
+      httpOnly: true,
+      secure: false, // change to true later in production
+      sameSite: "lax",
+      path: "/",
+      maxAge: 60 * 60, // 1 hour (matches your JWT)
+    });
+
+    return response;
   } catch (error) {
     console.error("Error in /api/login:", error);
     return NextResponse.json({ error: "Server error" }, { status: 500 });

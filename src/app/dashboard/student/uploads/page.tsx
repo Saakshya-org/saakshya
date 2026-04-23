@@ -28,7 +28,7 @@ export default function UploadPage() {
 
     setLoading(true);
 
-    const token = localStorage.getItem("token");
+    
 
     const formData = new FormData();
     formData.append("title", form.title);
@@ -43,9 +43,7 @@ export default function UploadPage() {
 
     const res = await fetch("/api/student/upload", {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      credentials: "include",
       body: formData,
     });
 

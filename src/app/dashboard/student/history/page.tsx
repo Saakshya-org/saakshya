@@ -17,12 +17,10 @@ export default function StudentHistoryPage() {
 
   useEffect(() => {
     async function fetchHistory() {
-      const token = localStorage.getItem("token");
+      
 
       const res = await fetch("/api/student/history", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        credentials: "include",
       });
 
       const data = await res.json();

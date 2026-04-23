@@ -7,20 +7,18 @@ export default function PostEventPage() {
   const [description, setDescription] = useState("");
   const [location, setLocation] = useState("");
   const [date, setDate] = useState("");
-  const [csHours, setCsHours] = useState(""); // New state for CS hours
-  const [type, setType] = useState("CS"); // Default to 'CS' type
+  const [csHours, setCsHours] = useState("");
+  const [type, setType] = useState("CS");
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-
-    const token = localStorage.getItem("token");
 
     const res = await fetch("/api/events", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
       },
+      credentials: "include",
       body: JSON.stringify({
         title,
         description,
@@ -87,14 +85,13 @@ export default function PostEventPage() {
           </select>
         </div>
 
-        
         {type === "CS" && (
           <div>
             <input
               type="number"
               placeholder="CS Hours"
               value={csHours}
-              onChange={(e) => setCsHours(e.target.value)} // Only show CS hours input if type is 'CS'
+              onChange={(e) => setCsHours(e.target.value)}
             />
           </div>
         )}

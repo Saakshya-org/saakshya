@@ -9,7 +9,7 @@ const prisma = new PrismaClient();
 export async function POST(request: Request) {
   try {
     const body = await request.json(); 
-    const user = getUserFromToken(request);
+    const user = await getUserFromToken();
 
     if (!user) {
       return NextResponse.json(
@@ -40,7 +40,7 @@ export async function POST(request: Request) {
         location,
         date: new Date(date),
         clubId: user.id, // Associate event with the club user
-        type,      // ✅ ADD THIS
+        type,     
         csHours: type === 'CS' ? Number(csHours) : null, // Set csHours only if type is 'CS'
       },
     });
@@ -61,7 +61,7 @@ export async function POST(request: Request) {
 
 export async function GET(request: Request) {
   try {
-    const user = getUserFromToken(request);
+    const user = await getUserFromToken();
 
     // Only allow club users to fetch their events
     if (!user) {

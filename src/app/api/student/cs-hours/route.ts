@@ -5,7 +5,7 @@ import { getUserFromToken } from "@/lib/auth";
 const prisma = new PrismaClient();
 
 export async function GET(req: Request) {
-    const user = getUserFromToken(req);
+    const user = await getUserFromToken();
 
     if (!user || user.role !== "STUDENT") {
         return NextResponse.json({ error: "Unauthorized" }, { status: 403 });

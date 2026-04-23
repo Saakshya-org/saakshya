@@ -5,9 +5,9 @@ import { getUserFromToken } from "@/lib/auth";
 const prisma = new PrismaClient();
 
 // API route to fetch a student's event history (past events they have registered for)
-export async function GET(req: Request) {
+export async function GET() {
     try {
-        const user = getUserFromToken(req);
+        const user = await getUserFromToken();
 
         if (!user || user.role !== "STUDENT") {
             return NextResponse.json(

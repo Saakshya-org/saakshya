@@ -34,12 +34,9 @@ export default function AttendancePage() {
     // Fetch currently unlocked events on page load
     useEffect(() => {
         async function fetchUnlockedEvents() {
-            const token = localStorage.getItem("token");
 
             const res = await fetch("/api/events/registrations", {
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                },
+                credentials: "include",
             });
 
             const data = await res.json();
@@ -56,7 +53,6 @@ export default function AttendancePage() {
 
     // Fetch registrations for the selected event
     async function fetchRegistrations(id?: string) {
-        const token = localStorage.getItem("token");
         const currentEventId = id || eventId;
 
         if (!currentEventId) {
@@ -67,9 +63,7 @@ export default function AttendancePage() {
         const res = await fetch(
             `/api/events/registrations?eventId=${currentEventId}`,
             {
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                },
+                credentials: "include",
             }
         );
 
@@ -94,14 +88,13 @@ export default function AttendancePage() {
 
     // Mark attendance for selected students
     async function markAttendance() {
-        const token = localStorage.getItem("token");
 
         const res = await fetch("/api/events/mark-attendance", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
-                Authorization: `Bearer ${token}`,
             },
+            credentials: "include",
             body: JSON.stringify({
                 eventId: Number(eventId),
                 studentIds: selected,
