@@ -4,7 +4,7 @@ import { getUserFromToken } from "@/lib/auth";
 
 const prisma = new PrismaClient();
 
-export async function GET(req: Request) {
+export async function GET() {
     const user = await getUserFromToken();
 
     if (!user || user.role !== "STUDENT") {
