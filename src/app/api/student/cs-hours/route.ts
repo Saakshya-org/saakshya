@@ -15,16 +15,21 @@ export async function GET() {
         where: {
             studentId: user.id,
             attended: true,
+            event: {
+                type: "CS",
+            }
         },
         include: {
             event: {
-            select: { csHours: true },
+                select: { csHours: true },
             },
         },
     });
 
+    // Sum up the CS hours from all attended events by adding the csHours field of each event
+    // ignores null values (for non-CS events) by using the nullish coalescing operator (??) to treat them as 0
     const totalCS = registrations.reduce(
-        (sum, r) => sum + (r.event.csHours || 0),
+        (sum, r) => sum + (r.event.csHours ?? 0),
         0
     );
 
