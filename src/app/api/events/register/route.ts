@@ -10,7 +10,7 @@ const prisma = new PrismaClient();
 export async function POST(request: Request) {
     try{
         // Parse the request body to get event details
-        const user = getUserFromToken(request);
+        const user = await getUserFromToken();
 
         if (!user) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

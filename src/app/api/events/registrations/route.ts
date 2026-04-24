@@ -12,9 +12,9 @@ import { getUserFromToken } from "@/lib/auth";
 const prisma = new PrismaClient(); // Prisma Client instance for database interactions
 
 // API route to fetch registrations for a specific event (so that club can view it to mark attendance later)
-export async function GET(req: Request){
+export async function GET(req: Request) {
     try {
-        const user = getUserFromToken(req);
+        const user = await getUserFromToken();
 
         if (!user || user.role !== "CLUB") {
             return NextResponse.json(

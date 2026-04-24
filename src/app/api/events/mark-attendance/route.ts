@@ -16,7 +16,7 @@ const prisma = new PrismaClient();
 // API route to mark attendance for an event
 export async function POST(request: Request) {
     try {
-        const user = getUserFromToken(request);
+        const user = await getUserFromToken();
 
         if (!user || user.role !== "CLUB") {
             return NextResponse.json(

@@ -4,9 +4,9 @@ import { getUserFromToken } from '@/lib/auth';
 
 const prisma = new PrismaClient();
 
-export async function GET(request: Request) {
+export async function GET() {
     try {
-        const user = await getUserFromToken(request); // Authenticate the user
+        const user = await getUserFromToken(); // Authenticate the user
 
         if (!user) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

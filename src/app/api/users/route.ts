@@ -7,8 +7,8 @@ const prisma = new PrismaClient();
 
 // Fetch all users
 // Only mentors can access this endpoint
-export async function GET(req: Request) {
-  const user = await getUserFromToken(req); // Ensure the user is authenticated
+export async function GET() {
+  const user = await getUserFromToken(); // Ensure the user is authenticated
 
   if (!user || user.role !== Role.MENTOR) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401 });
@@ -52,7 +52,7 @@ export async function POST(req: Request) {
 // Delete user
 export async function DELETE(req: Request) {
 
-  const user = getUserFromToken(req); // Ensure the user is authenticated
+  const user = await getUserFromToken(); // Ensure the user is authenticated
 
   if (!user || user.role !== Role.MENTOR) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401 });
