@@ -7,12 +7,22 @@ async function main() {
     // Create users
     const hashedPassword = await bcrypt.hash("123456", 10);
 
+    const mentor = await prisma.user.create({
+        data: {
+            name: "Test Mentor",
+            email: "mentor@test.com",
+            password: hashedPassword,
+            role: "MENTOR",
+        },
+    });
+
     const student = await prisma.user.create({
         data: {
             name: "Test Student",
             email: "student@test.com",
             password: hashedPassword,
             role: "STUDENT",
+            mentorId: mentor.id,
         },
     });
 
@@ -22,15 +32,6 @@ async function main() {
             email: "club@test.com",
             password: hashedPassword,
             role: "CLUB",
-        },
-    });
-
-    const mentor = await prisma.user.create({
-        data: {
-            name: "Test Mentor",
-            email: "mentor@test.com",
-            password: hashedPassword,
-            role: "MENTOR",
         },
     });
 

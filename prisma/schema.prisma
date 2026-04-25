@@ -21,6 +21,10 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  mentorId  Int?
+  mentor    User?    @relation("MentorMentees", fields: [mentorId], references: [id])
+  mentees   User[]   @relation("MentorMentees")
+
   events Event[]
   registrations Registration[]
 }

@@ -71,7 +71,10 @@ export async function GET() {
     // If the user is a club, return only their events. If the user is a student, return all events.
     if (user.role === "CLUB") {
       const events = await prisma.event.findMany({
-        where: { clubId: user.id },
+        where: { 
+          clubId: user.id,
+          date: { gte: new Date() } // Filter out past events
+        },
         orderBy: { date: "asc" },
       });
       return NextResponse.json({ events });
@@ -79,6 +82,9 @@ export async function GET() {
 
     if (user.role === "STUDENT") {
       const events = await prisma.event.findMany({
+        where: {
+          date: { gte: new Date() } // Filter out past events
+        },
         orderBy: { date: "asc" },
       });
       return NextResponse.json({ events });
