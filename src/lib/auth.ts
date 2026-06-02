@@ -1,5 +1,6 @@
-import jwt from "jsonwebtoken";
+import jwt, { JwtPayload } from "jsonwebtoken";
 import { cookies } from "next/headers";
+import { JWT_SECRET } from "./config";
 
 /*
 This function retrieves the JWT token from the cookies, 
@@ -9,8 +10,6 @@ it returns null. This can be used in your Next.js components or API routes to
 get the authenticated user's information based on the token stored in the cookies.
 */
 
-const SECRET_KEY = process.env.JWT_SECRET || "mysecretkey";
-
 export async function getUserFromToken() {
   const cookieStore = await cookies();
   const token = cookieStore.get("token")?.value;
@@ -18,12 +17,14 @@ export async function getUserFromToken() {
   if (!token) return null;
 
   try {
-    const decoded = jwt.verify(token, SECRET_KEY) as {
-      id: number;
-      email: string;
-      role: string;
+    const decoded = jwt.verify(token, JWT_SECRET) as JwtPayload;
+
+    return {
+      id: decoded.id as number,
+      email: decoded.email as string,
+      role: decoded.role as string,
     };
-    return decoded;
+
   } catch {
     return null;
   }
