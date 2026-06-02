@@ -34,7 +34,7 @@ export async function POST(req: Request) {
       { expiresIn: "1h" }
     );
 
-    // ✅ Send response with user info and set cookie
+    // Send response with user info and set cookie
     const response = NextResponse.json({
       message: "Login successful",
       user: {
@@ -45,11 +45,14 @@ export async function POST(req: Request) {
       },
     });
 
-    // ✅ Set cookie instead of sending token
+    // Set cookie instead of sending token
     response.cookies.set("token", token, {
       httpOnly: true,
-      secure: false, // change to true later in production
-      sameSite: "lax",
+
+      // In production, you should set secure: true to ensure cookies are only sent over HTTPS
+      secure: process.env.NODE_ENV === "production", // Set secure flag in production
+      
+      sameSite: "strict", // Adjust as needed (strict, lax, none)
       path: "/",
       maxAge: 60 * 60, // 1 hour (matches your JWT)
     });
