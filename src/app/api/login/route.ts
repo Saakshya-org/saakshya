@@ -2,9 +2,10 @@ import { NextResponse } from "next/server";
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import { JWT_SECRET } from "@/lib/config";
+
 
 const prisma = new PrismaClient();
-const SECRET_KEY = process.env.JWT_SECRET || "mysecretkey";
 
 export async function POST(req: Request) {
   try {
@@ -34,7 +35,7 @@ export async function POST(req: Request) {
     // Generate JWT
     const token = jwt.sign(
       { id: user.id, email: user.email, role: user.role },
-      SECRET_KEY,
+      JWT_SECRET,
       { expiresIn: "1h" }
     );
 
