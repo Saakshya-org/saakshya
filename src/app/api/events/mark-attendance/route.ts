@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
 import { getUserFromToken } from "@/lib/auth";
 
 /*
@@ -10,8 +9,8 @@ import { getUserFromToken } from "@/lib/auth";
         is within the event's time window before marking attendance.
 
 */ 
+import prisma from "@/lib/prisma";
 
-const prisma = new PrismaClient();
 
 // API route to mark attendance for an event
 export async function POST(request: Request) {
