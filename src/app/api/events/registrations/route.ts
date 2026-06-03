@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
 import { getUserFromToken } from "@/lib/auth";
 
 /*
@@ -9,7 +8,7 @@ import { getUserFromToken } from "@/lib/auth";
     - If an eventId is provided, it returns the registrations for that specific event, allowing the club to view which students have registered and mark attendance later.
 */
 
-const prisma = new PrismaClient(); // Prisma Client instance for database interactions
+import prisma from "@/lib/prisma";
 
 // API route to fetch registrations for a specific event (so that club can view it to mark attendance later)
 export async function GET(req: Request) {

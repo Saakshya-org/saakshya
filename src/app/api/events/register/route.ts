@@ -1,10 +1,9 @@
 import { NextResponse } from 'next/server';
-import { PrismaClient } from '@prisma/client';
 
 // Import the getUserFromToken function to authenticate users
 import { getUserFromToken } from '@/lib/auth';
 
-const prisma = new PrismaClient();
+import prisma from "@/lib/prisma";
 
 // API route to handle event registrations
 export async function POST(request: Request) {
