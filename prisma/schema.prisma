@@ -56,4 +56,6 @@ model Registration {
   createdAt DateTime @default(now())
 
   attended Boolean @default(false)
+
+  @@unique([studentId, eventId])
 }
