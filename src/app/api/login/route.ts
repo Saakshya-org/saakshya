@@ -4,8 +4,23 @@ import jwt from "jsonwebtoken";
 import { JWT_SECRET } from "@/lib/config";
 import prisma from "@/lib/prisma";
 
+import { loginRateLimit } from "@/lib/rateLimit";
+
 export async function POST(req: Request) {
   try {
+
+    // Get client IP for rate limiting
+    const ip = req.headers.get("x-forwarded-for") ?? "anonymous";
+
+    const { success } = await loginRateLimit.limit(ip);
+
+    if (!success) {
+      return NextResponse.json(
+        { error: "Too many login attempts. Please try again later." }, 
+        { status: 429 });
+    }
+
+    // Extract email and password from request body
     const { email, password } = await req.json();
 
     if (!email || !password) {
