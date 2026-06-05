@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { getUserFromToken } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { Role } from "@prisma/client";
 
 // Fetch all users
 // Only mentors can access this endpoint
