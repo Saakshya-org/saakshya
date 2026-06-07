@@ -1,16 +1,29 @@
 import { NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import { JWT_SECRET } from "@/lib/config";
+import prisma from "@/lib/prisma";
 
-const prisma = new PrismaClient();
-const SECRET_KEY = process.env.JWT_SECRET || "mysecretkey";
+import { loginRateLimit } from "@/lib/rateLimit";
 
 export async function POST(req: Request) {
   try {
-    const { email, password, role } = await req.json();
 
-    if (!email || !password || !role) {
+    // Get client IP for rate limiting
+    const ip = req.headers.get("x-forwarded-for") ?? "anonymous";
+
+    const { success } = await loginRateLimit.limit(ip);
+
+    if (!success) {
+      return NextResponse.json(
+        { error: "Too many login attempts. Please try again later." }, 
+        { status: 429 });
+    }
+
+    // Extract email and password from request body
+    const { email, password } = await req.json();
+
+    if (!email || !password) {
       return NextResponse.json({ error: "Missing fields" }, { status: 400 });
     }
 
@@ -18,11 +31,6 @@ export async function POST(req: Request) {
 
     if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
-    }
-
-    // Check if role matches
-    if (user.role !== role) {
-      return NextResponse.json({ error: "Invalid role selected" }, { status: 403 });
     }
 
     // Compare password
@@ -34,11 +42,11 @@ export async function POST(req: Request) {
     // Generate JWT
     const token = jwt.sign(
       { id: user.id, email: user.email, role: user.role },
-      SECRET_KEY,
+      JWT_SECRET,
       { expiresIn: "1h" }
     );
 
-    // ✅ Send response with user info and set cookie
+    // Send response with user info and set cookie
     const response = NextResponse.json({
       message: "Login successful",
       user: {
@@ -49,11 +57,14 @@ export async function POST(req: Request) {
       },
     });
 
-    // ✅ Set cookie instead of sending token
+    // Set cookie instead of sending token
     response.cookies.set("token", token, {
       httpOnly: true,
-      secure: false, // change to true later in production
-      sameSite: "lax",
+
+      // In production, you should set secure: true to ensure cookies are only sent over HTTPS
+      secure: process.env.NODE_ENV === "production", // Set secure flag in production
+      
+      sameSite: "strict", // Adjust as needed (strict, lax, none)
       path: "/",
       maxAge: 60 * 60, // 1 hour (matches your JWT)
     });

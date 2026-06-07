@@ -1,10 +1,8 @@
 import { NextResponse } from 'next/server'; // API route handler for Next.js
-import { PrismaClient } from '@prisma/client'; // Prisma Client for database interactions
 
 // Import the getUserFromToken function to authenticate users
 import { getUserFromToken } from '@/lib/auth';
-
-const prisma = new PrismaClient();
+import prisma from "@/lib/prisma";
 
 export async function POST(request: Request) {
   try {

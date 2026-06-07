@@ -6,58 +6,137 @@ datasource db {
 generator client {
   provider = "prisma-client-js"
 }
+
+// Defines user access levels in Saakshya
+// STUDENT: participates in events
+// CLUB: creates and manages events
+// MENTOR: monitors student progress
 enum Role {
   STUDENT
   CLUB
   MENTOR
 }
 
-model User {
-  id        Int      @id @default(autoincrement())
-  name      String
-  email     String   @unique
-  password  String
-  role      Role     @default(STUDENT)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  mentorId  Int?
-  mentor    User?    @relation("MentorMentees", fields: [mentorId], references: [id])
-  mentees   User[]   @relation("MentorMentees")
-
-  events Event[]
-  registrations Registration[]
-}
-
+// Categories of university activities
 enum EventType {
   CS
   GP
 }
 
+// Stores all users imported from university records
+model User {
+  id Int @id @default(autoincrement())
+
+  name String
+
+  // Unique identifier used during login
+  email String @unique
+
+  // Stored as a bcrypt hash, never plaintext
+  password String
+
+  role Role @default(STUDENT)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Mentor assigned to a student
+  mentorId Int?
+  mentor   User?  @relation("MentorMentees", fields: [mentorId], references: [id])
+  mentees  User[] @relation("MentorMentees")
+
+  // Events created by this user
+  // Used when the user role is CLUB
+  events Event[]
+
+  // Event registrations belonging to this student
+  registrations Registration[]
+
+  auditLogs AuditLog[]
+
+  @@index([role])
+  @@index([mentorId])
+}
+
+// Stores event details created by clubs
 model Event {
-  id          Int      @id @default(autoincrement())
+  id Int @id @default(autoincrement())
+
   title       String
   description String
   location    String
-  date        DateTime
 
+  date DateTime
+
+  // Club that created the event
   clubId Int
+  club   User @relation(fields: [clubId], references: [id], onDelete: Restrict)
 
-  type        EventType 
-  csHours     Int?
-  club   User @relation(fields: [clubId], references: [id])
+  type EventType
+
+  // Credit hours awarded for CS events
+  csHours Int?
 
   createdAt DateTime @default(now())
-  registrations Registration[] 
+  updatedAt DateTime @updatedAt
+
+  // Students registered for this event
+  registrations Registration[]
+
+  @@index([clubId])
+  @@index([type])
+  @@index([date])
 }
 
+// Connects students with events
+// Stores event registration and attendance status
 model Registration {
-  id        Int      @id @default(autoincrement())
+  id Int @id @default(autoincrement())
+
+  // Registered student
   studentId Int
-  eventId   Int
-  student   User     @relation(fields: [studentId], references: [id])
-  event     Event    @relation(fields: [eventId], references: [id])
+  student   User @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  // Registered event
+  eventId Int
+  event   Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Updated after attendance verification by club
+  attended Boolean @default(false)
+
+  // Prevents duplicate registrations:
+  // Same student cannot register for the same event twice
+  @@unique([studentId, eventId])
+  @@index([studentId])
+  @@index([eventId])
+  @@index([attended])
+}
+
+// Stores important create/update/delete/login actions
+// Helps track accountability and security activity
+model AuditLog {
+  id Int @id @default(autoincrement())
+
+  action   String
+  entity   String
+  entityId Int?
+
+  userId Int?
+  user   User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  oldValue Json?
+  newValue Json?
+
+  ipAddress String?
+  userAgent String?
+
   createdAt DateTime @default(now())
 
-  attended Boolean @default(false)
+  @@index([userId])
+  @@index([action])
+  @@index([entity])
+  @@index([createdAt])
 }
