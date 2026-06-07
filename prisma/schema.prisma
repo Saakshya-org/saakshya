@@ -52,8 +52,6 @@ model User {
   // Event registrations belonging to this student
   registrations Registration[]
 
-  auditLogs AuditLog[]
-
   @@index([role])
   @@index([mentorId])
 }
@@ -113,30 +111,4 @@ model Registration {
   @@index([studentId])
   @@index([eventId])
   @@index([attended])
-}
-
-// Stores important create/update/delete/login actions
-// Helps track accountability and security activity
-model AuditLog {
-  id Int @id @default(autoincrement())
-
-  action   String
-  entity   String
-  entityId Int?
-
-  userId Int?
-  user   User? @relation(fields: [userId], references: [id], onDelete: SetNull)
-
-  oldValue Json?
-  newValue Json?
-
-  ipAddress String?
-  userAgent String?
-
-  createdAt DateTime @default(now())
-
-  @@index([userId])
-  @@index([action])
-  @@index([entity])
-  @@index([createdAt])
 }
