@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import PageLoader from "./PageLoader";
 
+
 export default function PageTransition({
   children,
 }: {
