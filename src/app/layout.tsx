@@ -21,13 +21,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className={inter.variable}>{children}</body>
-      <body className={`${geistSans.variable} ${geistMono.variable}`}>
-  <PageTransition>
-    {children}
-  </PageTransition>
-</body>
-    </html>
-  );
+  <html lang="en">
+    <body className={inter.variable}>
+      <PageTransition>
+        {children}
+      </PageTransition>
+    </body>
+  </html>
+);
 }

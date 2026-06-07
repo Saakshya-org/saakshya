@@ -108,6 +108,7 @@ a {
   .container-custom {
     padding-inline: 32px;
   }
+}
 @keyframes logoGlow {
   0% {
     opacity: 0.45;
