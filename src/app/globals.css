@@ -108,4 +108,32 @@ a {
   .container-custom {
     padding-inline: 32px;
   }
+@keyframes logoGlow {
+  0% {
+    opacity: 0.45;
+    transform: scale(0.92);
+    filter:
+      drop-shadow(0 0 12px rgba(29, 78, 216, 0.25))
+      drop-shadow(0 0 8px rgba(234, 179, 8, 0.2));
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+    filter:
+      drop-shadow(0 0 120px rgba(29, 78, 216, 0.95))
+      drop-shadow(0 0 70px rgba(234, 179, 8, 0.75));
+  }
+
+  100% {
+    opacity: 0.45;
+    transform: scale(0.92);
+    filter:
+      drop-shadow(0 0 12px rgba(29, 78, 216, 0.25))
+      drop-shadow(0 0 8px rgba(234, 179, 8, 0.2));
+  }
+}
+
+.logo-glow {
+  animation: logoGlow 3s ease-in-out infinite;
 }

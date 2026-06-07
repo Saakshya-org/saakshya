@@ -1,3 +1,5 @@
+import PageTransition from "@/components/PageTransition";
+declare module "next/font/google";
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
@@ -21,6 +23,11 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={inter.variable}>{children}</body>
+      <body className={`${geistSans.variable} ${geistMono.variable}`}>
+  <PageTransition>
+    {children}
+  </PageTransition>
+</body>
     </html>
   );
 }
