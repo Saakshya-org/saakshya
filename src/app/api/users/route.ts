@@ -7,18 +7,18 @@ import { Role } from "@prisma/client";
 // Fetch all users
 // Only mentors can access this endpoint
 export async function GET() {
-  const user = await getUserFromToken(); // Ensure the user is authenticated
+  const user = await getUserFromToken();
 
   if (!user || user.role !== Role.MENTOR) {
-    return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401 });
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const users = await prisma.user.findMany();
 
-  return new Response(JSON.stringify(users), { status: 200 });
+  return NextResponse.json(users, { status: 200 });
 }
 
-// Create a new user (with hashed password)
+// Create a new user with hashed password
 export async function POST(req: Request) {
   try {
     const data = await req.json();
@@ -28,7 +28,6 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Missing fields" }, { status: 400 });
     }
 
-    // hash password before saving
     const hashedPassword = await bcrypt.hash(password, 10);
 
     const user = await prisma.user.create({
@@ -36,32 +35,57 @@ export async function POST(req: Request) {
         name,
         email,
         password: hashedPassword,
-        role: role ? role.toUpperCase() as Role : Role.STUDENT,
+        role: role ? (role.toUpperCase() as Role) : Role.STUDENT,
       },
-      select: { id: true, name: true, email: true, role: true },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+      },
     });
 
-    return NextResponse.json(user);
+    return NextResponse.json(user, { status: 201 });
   } catch (error) {
     console.error("Error in POST /api/users:", error);
-    return NextResponse.json({ error: "Invalid JSON or DB issue" }, { status: 500 });
+
+    return NextResponse.json(
+      { error: "Invalid JSON or database issue" },
+      { status: 500 }
+    );
   }
 }
 
 // Delete user
+// Only mentors can delete users
 export async function DELETE(req: Request) {
+  try {
+    const user = await getUserFromToken();
 
-  const user = await getUserFromToken(); // Ensure the user is authenticated
+    if (!user || user.role !== Role.MENTOR) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
 
-  if (!user || user.role !== Role.MENTOR) {
-    return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401 });
+    const { id } = await req.json();
+
+    if (!id || typeof id !== "number") {
+      return NextResponse.json({ error: "Valid user id is required" }, { status: 400 });
+    }
+
+    await prisma.user.delete({
+      where: { id },
+    });
+
+    return NextResponse.json(
+      { message: "User deleted successfully" },
+      { status: 200 }
+    );
+  } catch (error) {
+    console.error("Error in DELETE /api/users:", error);
+
+    return NextResponse.json(
+      { error: "Failed to delete user" },
+      { status: 500 }
+    );
   }
-
-  const { id } = await req.json(); // Expecting { id: number } in the request body
-  
-  await prisma.user.delete({
-    where: { id},
-  });
-
-  return NextResponse.json({ message: "User deleted successfully" }), { status: 200};
 }
