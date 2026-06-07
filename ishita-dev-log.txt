@@ -1,0 +1,136 @@
+SAAKSHYA - ISHITA CONTRIBUTION LOG
+==================================
+
+
+NOV 5, 2025
+-----------
+- Created initial project skeleton
+- Implemented basic users API
+- Added GET and POST user routes
+
+
+MAR 5, 2026
+-----------
+- Added protected dashboard layout
+- Implemented role-based login redirects
+
+
+MAR 6, 2026
+-----------
+- Created events API routes (POST and GET)
+- Built event creation UI
+- Added JWT authentication to event API routes
+- Added club event viewing page
+- Created Registration database model for student event registration
+
+
+MAR 7, 2026
+-----------
+- Added event registration API for students
+- Updated event fetching to support student role
+- Implemented student event registration flow
+- Added duplicate event registration prevention
+
+
+MAR 26, 2026
+------------
+- Added registered events API route for students
+
+
+MAR 27, 2026
+------------
+- Secured users API with authentication
+- Added role-based access control
+
+- Updated database schema with club type support (CS/GP)
+- Added database seed data for automatic test data generation
+
+- Added CS hours support in events
+- Updated event creation flow with CS hours
+- Updated student event view with CS hours
+
+- Added support for CS/GP event types
+- Added dynamic CS hours input
+
+
+MAR 28, 2026
+------------
+- Created attendance marking API route
+- Implemented event attendance marking system
+
+- Added time-locked attendance flow
+- Added active event selection for attendance
+
+- Implemented CS hours calculation
+- Added CS hours display on student dashboard
+
+
+MAR 30, 2026
+------------
+- Created student history API
+- Added CS/GP activity split
+- Integrated student history into dashboard
+
+
+APR 7, 2026
+-----------
+- Resolved merge conflicts
+- Integrated updated events page version
+
+
+APR 23, 2026
+------------
+- Migrated authentication from localStorage to HTTP-only cookies
+- Updated API calls for cookie-based authentication
+- Removed unused elements/code cleanup
+
+
+APR 24, 2026
+------------
+- Fixed async JWT token verification handling
+- Restored request parameter handling for query parsing
+
+- Fixed CS hours calculation logic
+- Restricted CS hours counting to attended CS events only
+
+
+JUN 2, 2026
+-----------
+- Removed JWT fallback secret
+- Enforced environment-based JWT secret usage
+
+- Removed client-controlled role handling from login
+- Updated authentication to trust server-side user roles only
+
+- Added production-only secure cookie handling
+- Added strict SameSite cookie policy
+
+
+JUN 3, 2026
+-----------
+- Centralized Prisma client configuration
+- Prevented Prisma connection overload issues
+
+- Fixed Prisma configuration issues
+
+
+JUN 5, 2026
+-----------
+- Added database-level unique constraints
+- Enforced unique student event registration at database level
+
+- Added Prisma schema documentation comments
+
+- Integrated Redis-based login rate limiting
+- Added brute-force login protection
+
+
+JUN 6, 2026
+-----------
+- Implemented JWT middleware route protection
+- Added dashboard route authentication checks
+- Added middleware-level role-based access control
+
+- Added server-side logout API endpoint
+- Implemented JWT cookie invalidation on logout
+- Added secure authentication session termination flow
