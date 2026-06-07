@@ -260,12 +260,18 @@ export default function Home() {
 }*/
 import Navbar from "@/components/layout/Navbar";
 import Hero from "@/components/home/Hero";
+import RolesSection from "@/components/home/RolesSection";
+import WorkflowSection from "@/components/home/WorkflowSection";
+//import FeaturesSection from "@/components/home/FeatureSection";
 
 export default function Home() {
   return (
     <>
       <Navbar />
       <Hero />
+      <RolesSection />
+      <WorkflowSection />
+     
     </>
   );
 }

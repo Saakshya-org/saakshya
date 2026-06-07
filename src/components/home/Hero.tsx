@@ -4,11 +4,11 @@ export default function Hero() {
   return (
     <section className="relative isolate overflow-hidden bg-[var(--hero-background)]">
       <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-white/70 to-transparent" />
-      {/* TOP GLOW */}
+      {/* GLOW */}
 
       <div
         aria-hidden="true"
-        className="absolute left-1/2 top-[38%] -z-10 h-[500px] w-[500px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-400/25 blur-[140px]"
+        className="absolute left-1/2 top-[38%] -z-10 h-[500px] w-[500px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-300/25 blur-[140px]"
       >
         <div
           className="relative left-[calc(50%-12rem)] aspect-[1155/678] w-[36rem] -translate-x-1/2 rotate-[25deg] bg-gradient-to-tr from-sky-300 to-blue-600 opacity-30 sm:left-[calc(50%-30rem)] sm:w-[72rem]"
@@ -20,7 +20,7 @@ export default function Hero() {
       </div>
 
       <div className="container-custom">
-        <div className="mx-auto max-w-8xl py-12 text-center sm:py-12 lg:py-13">
+        <div className="mx-auto max-w-5xl py-20 text-center sm:py-24 lg:py-20">
           {/* Badge */}
 
           <div className="mb-8 flex justify-center">
@@ -31,7 +31,7 @@ export default function Hero() {
 
           {/* Heading */}
 
-          <h1 className="text-5xl font-bold tracking-[-0.05em] text-[var(--text-primary)] sm:text-7xl lg:text-8xl">
+          <h1 className="text-5xl font-bold tracking-[-0.05em]  text-[var(--text-primary)] sm:text-6xl lg:text-7xl">
             <span className="text-[var(--primary)]"> AI-Powered </span>
             Infrastructure
             <br />
