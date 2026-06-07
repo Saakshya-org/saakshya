@@ -1,4 +1,5 @@
-import { prisma } from "@/lib/prisma";
+import prisma from "@/lib/prisma";
+import { Prisma } from "@prisma/client";
 
 type AuditLogInput = {
   action: string;
@@ -10,6 +11,14 @@ type AuditLogInput = {
   ipAddress?: string;
   userAgent?: string;
 };
+
+function toJsonValue(value: unknown): Prisma.InputJsonValue | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+
+  return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
+}
 
 export async function createAuditLog({
   action,
@@ -28,14 +37,8 @@ export async function createAuditLog({
         entity,
         entityId,
         userId,
-        oldValue:
-          oldValue === undefined
-            ? undefined
-            : JSON.parse(JSON.stringify(oldValue)),
-        newValue:
-          newValue === undefined
-            ? undefined
-            : JSON.parse(JSON.stringify(newValue)),
+        oldValue: toJsonValue(oldValue),
+        newValue: toJsonValue(newValue),
         ipAddress,
         userAgent,
       },

@@ -5,17 +5,16 @@ import { PrismaClient } from "@prisma/client";
 
 // This is a workaround to ensure that we only create one instance 
 // of PrismaClient in development, which can help prevent issues 
-// with too many database connections when using hot reloading in Next.js.
-const globalForPrisma = globalThis as unknown as { 
-    prisma?: PrismaClient;
+
+
+const globalForPrisma = globalThis as unknown as {
+  prisma: PrismaClient | undefined;
 };
 
-const prisma =
-    globalForPrisma.prisma ??
-    new PrismaClient();
+const prisma = globalForPrisma.prisma ?? new PrismaClient();
 
 if (process.env.NODE_ENV !== "production") {
-    globalForPrisma.prisma = prisma;
+  globalForPrisma.prisma = prisma;
 }
 
 export default prisma;

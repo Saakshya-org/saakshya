@@ -1,67 +1,113 @@
-
+import { PrismaClient, Role, EventType } from "@prisma/client";
 import bcrypt from "bcryptjs";
-import prisma from "@/lib/prisma";
+
+const prisma = new PrismaClient();
 
 async function main() {
-    // Create users
-    const hashedPassword = await bcrypt.hash("123456", 10);
+  const defaultPassword = await bcrypt.hash("password123", 10);
 
-    const mentor = await prisma.user.create({
-        data: {
-            name: "Test Mentor",
-            email: "mentor@test.com",
-            password: hashedPassword,
-            role: "MENTOR",
-        },
+  const mentor = await prisma.user.upsert({
+    where: { email: "mentor@saakshya.edu" },
+    update: {
+      name: "Test Mentor",
+      role: Role.MENTOR,
+    },
+    create: {
+      name: "Test Mentor",
+      email: "mentor@saakshya.edu",
+      password: defaultPassword,
+      role: Role.MENTOR,
+    },
+  });
+
+  const club = await prisma.user.upsert({
+    where: { email: "club@saakshya.edu" },
+    update: {
+      name: "Test Club",
+      role: Role.CLUB,
+    },
+    create: {
+      name: "Test Club",
+      email: "club@saakshya.edu",
+      password: defaultPassword,
+      role: Role.CLUB,
+    },
+  });
+
+  const student = await prisma.user.upsert({
+    where: { email: "student@saakshya.edu" },
+    update: {
+      name: "Test Student",
+      role: Role.STUDENT,
+      mentorId: mentor.id,
+    },
+    create: {
+      name: "Test Student",
+      email: "student@saakshya.edu",
+      password: defaultPassword,
+      role: Role.STUDENT,
+      mentorId: mentor.id,
+    },
+  });
+
+  let event = await prisma.event.findFirst({
+    where: {
+      title: "Community Cleanliness Drive",
+      clubId: club.id,
+    },
+  });
+
+  if (!event) {
+    event = await prisma.event.create({
+      data: {
+        title: "Community Cleanliness Drive",
+        description: "A community service event for cleanliness awareness.",
+        location: "University Campus",
+        date: new Date("2026-06-15T10:00:00.000Z"),
+        clubId: club.id,
+        type: EventType.CS,
+        csHours: 4,
+      },
     });
+  }
 
-    const student = await prisma.user.create({
-        data: {
-            name: "Test Student",
-            email: "student@test.com",
-            password: hashedPassword,
-            role: "STUDENT",
-            mentorId: mentor.id,
-        },
-    });
+  await prisma.registration.upsert({
+    where: {
+      studentId_eventId: {
+        studentId: student.id,
+        eventId: event.id,
+      },
+    },
+    update: {
+      attended: false,
+    },
+    create: {
+      studentId: student.id,
+      eventId: event.id,
+      attended: false,
+    },
+  });
 
-    const club = await prisma.user.create({
-        data: {
-            name: "Test Club",
-            email: "club@test.com",
-            password: hashedPassword,
-            role: "CLUB",
-        },
-    });
+  await prisma.auditLog.create({
+    data: {
+      action: "SEED",
+      entity: "Database",
+      entityId: null,
+      userId: mentor.id,
+      newValue: {
+        message: "Seed data inserted or updated successfully",
+      },
+    },
+  });
 
-    // 📅 Create event (CS type)
-    const event = await prisma.event.create({
-        data: {
-            title: "Poster Making",
-            description: "Design posters",
-            location: "Campus",
-            date: new Date(),
-            clubId: club.id,
-            type: "CS",
-            csHours: 2,
-        },
-    });
-
-    // 📝 Registration
-    await prisma.registration.create({
-        data: {
-            studentId: student.id,
-            eventId: event.id,
-        },
-    });
-
-    console.log("✅ Seed data created");
+  console.log("Seed data inserted successfully.");
 }
 
 main()
-.catch((e) => {
-    console.error(e);
+  .catch((error) => {
+    console.error("Seed failed:", error);
     process.exit(1);
-})
-.finally(() => prisma.$disconnect());
-
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });

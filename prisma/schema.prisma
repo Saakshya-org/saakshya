@@ -38,7 +38,7 @@ model User {
   role Role @default(STUDENT)
 
   createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  updatedAt DateTime @default(now()) @updatedAt
 
   // Mentor assigned to a student
   mentorId Int?
@@ -79,7 +79,7 @@ model Event {
   csHours Int?
 
   createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  updatedAt DateTime @default(now()) @updatedAt
 
   // Students registered for this event
   registrations Registration[]
@@ -103,7 +103,7 @@ model Registration {
   event   Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  updatedAt DateTime @default(now()) @updatedAt
 
   // Updated after attendance verification by club
   attended Boolean @default(false)
