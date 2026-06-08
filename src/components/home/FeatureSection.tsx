@@ -1,169 +1,150 @@
-"use client";
-
-import { motion } from "framer-motion";
 import {
   CalendarDays,
-  ShieldCheck,
-  LayoutDashboard,
-  TrendingUp,
-  Clock3,
   BadgeCheck,
+  QrCode,
+  Shield,
+  Lock,
+  FileText,
 } from "lucide-react";
+import ScrollReveal from "../ScrollReveal";
 
 const features = [
   {
     icon: CalendarDays,
-    title: "Event Management",
+    title: "Unified Event Management",
     description:
-      "Create, schedule, and manage university activities with streamlined attendance and participation tracking.",
+      "Create, organize, schedule, and manage student activities through one centralized platform.",
   },
 
   {
     icon: BadgeCheck,
-    title: "Achievement Verification",
+    title: "Certificate Verification",
     description:
-      "Validate certificates, participation records, and student accomplishments through structured review workflows.",
+      "Verify certificates, achievements, and participation records through structured review workflows.",
   },
 
   {
-    icon: LayoutDashboard,
-    title: "Role-Based Dashboards",
+    icon: QrCode,
+    title: "Attendance & QR Check-In",
     description:
-      "Dedicated interfaces for students, organizers, mentors, and administrators with relevant actions and insights.",
+      "Enable secure attendance tracking and streamlined participation verification.",
   },
 
   {
-    icon: TrendingUp,
-    title: "Progress Tracking",
+    icon: Shield,
+    title: "Role-Based Access Control",
     description:
-      "Monitor engagement, achievements, participation history, and overall student development over time.",
+      "Provide dedicated permissions for students, organizers, mentors, and administrators.",
   },
 
   {
-    icon: ShieldCheck,
-    title: "Secure & Verified",
+    icon: Lock,
+    title: "Secure & Verified Records",
     description:
-      "Institution-controlled verification ensures authenticity, accountability, and trusted academic records.",
+      "Maintain trusted institution-approved records with accountability and transparency.",
   },
 
   {
-    icon: Clock3,
-    title: "Real-Time Updates",
+    icon: FileText,
+    title: "Progress Tracking & Reporting",
     description:
-      "Instant notifications for approvals, attendance updates, achievement verification, and platform activities.",
+      "Track engagement, achievements, and generate institutional reports automatically.",
   },
 ];
 
-const containerVariants = {
-  hidden: {},
-  show: {
-    transition: {
-      staggerChildren: 0.12,
-    },
-  },
-};
-
-const cardVariants = {
-  hidden: {
-    opacity: 0,
-    y: 30,
-  },
-  show: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      duration: 0.5,
-    },
-  },
-};
-
 export default function FeaturesSection() {
   return (
-    <section id="features" className="bg-white py-28">
-      <div className="container-custom">
-        {/* Header */}
+    <ScrollReveal>
+      <section id="features" className="bg-white py-10 sm:py-12">
+        <div className="container-custom">
+          {/* Header */}
 
-        <div className="mx-auto max-w-3xl text-center">
-          <p className="mb-4 text-sm font-semibold uppercase tracking-[0.25em] text-[var(--primary)]">
-            Platform Features
-          </p>
+          <div className="max-w-4xl">
+            <p className="mb-3 text-s font-semibold uppercase tracking-[0.25em] text-[var(--primary)]">
+              Platform Features
+            </p>
 
-          <h2 className="text-4xl font-bold tracking-tight text-slate-950 md:text-5xl">
-            Everything needed to manage, verify, and recognize student
-            achievement.
-          </h2>
+            <h2 className="text-3xl font-bold tracking-tight text-slate-950 md:text-4xl ">
+              Everything needed to manage, verify, and track student
+              achievement.
+            </h2>
+          </div>
 
-          <p className="mt-6 text-lg text-slate-600">
-            A unified platform for participation tracking, achievement
-            verification, reporting, and institutional visibility.
-          </p>
-        </div>
+          {/* Features Grid */}
 
-        {/* Grid */}
+          <div className="mt-7 grid gap-x-7 gap-y-4 md:grid-cols-2 xl:grid-cols-3">
+            {features.map((feature) => {
+              const Icon = feature.icon;
 
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="show"
-          viewport={{
-            once: true,
-            amount: 0.15,
-          }}
-          className="mt-20 grid gap-8 md:grid-cols-2 xl:grid-cols-3"
-        >
-          {features.map((feature) => {
-            const Icon = feature.icon;
-
-            return (
-              <motion.div
-                key={feature.title}
-                variants={cardVariants}
-                className="
+              return (
+                <div
+                  key={feature.title}
+                  className="
                   group
+                  min-h-[160px]
                   rounded-3xl
                   border
                   border-slate-200
                   bg-white
-                  p-8
+                  p-4
                   transition-all
                   duration-300
-                  hover:-translate-y-1
+                  hover:-translate-y-2
                   hover:border-blue-200
-                  hover:shadow-[var(--shadow-elevated)]
+                  hover:bg-slate-50/50
+                  hover:shadow-xl
                 "
-              >
-                {/* Icon */}
+                >
+                  {/* Icon */}
 
-                <div
-                  className="
-                    mb-6
+                  <div
+                    className="
+                    mb-2
                     flex
-                    h-14
-                    w-14
+                    h-10
+                    w-10
                     items-center
                     justify-center
                     rounded-2xl
                     bg-blue-50
-                    transition-colors
+                    transition-all
                     duration-300
                     group-hover:bg-blue-100
                   "
-                >
-                  <Icon size={28} className="text-[var(--primary)]" />
+                  >
+                    <Icon size={26} className="text-[var(--primary)]" />
+                  </div>
+
+                  {/* Title */}
+
+                  <h3 className="text-2xl font-semibold text-slate-950">
+                    {feature.title}
+                  </h3>
+
+                  {/* Description */}
+
+                  <p className="mt-2 leading-7 text-slate-600">
+                    {feature.description}
+                  </p>
+                  <div className="mt-auto pt-6">
+                    <div
+                      className="
+                      h-1
+                      w-0
+                      rounded-full
+                      bg-[var(--primary)]
+                      transition-all
+                      duration-500
+                      group-hover:w-16
+                    "
+                    />
+                  </div>
                 </div>
-
-                <h3 className="text-2xl font-semibold text-slate-950">
-                  {feature.title}
-                </h3>
-
-                <p className="mt-4 leading-8 text-slate-600">
-                  {feature.description}
-                </p>
-              </motion.div>
-            );
-          })}
-        </motion.div>
-      </div>
-    </section>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+    </ScrollReveal>
   );
 }

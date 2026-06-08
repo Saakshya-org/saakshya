@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import { useState } from "react";
+import ScrollReveal from "../ScrollReveal";
 
 const workflowSteps = [
   {
@@ -33,114 +34,116 @@ const workflowSteps = [
 export default function WorkflowSection() {
   const [activeStep, setActiveStep] = useState<number | null>(null);
   return (
-    <section
-      id="workflow"
-      className="bg-[var(--hero-background)] py-28 lg:py-18"
-    >
-      <div className="container-custom">
-        {/* Header */}
-
-        <motion.div
-          initial={{ opacity: 0, y: 25 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="max-w-5xl"
-        >
-          <p className="mb-3 text-s font-semibold uppercase tracking-[0.3em] text-[var(--primary)]">
-            HOW IT WORKS
-          </p>
-
-          <h2 className="text-3xl font-bold tracking-tight text-slate-950 md:text-3xl lg:text-5xl">
-            One Verified <span className="text-[var(--primary)]">Workflow</span>
-            .
-            <br />
-            From Activity to{" "}
-            <span className="text-[var(--primary)]">Achievement</span>.
-          </h2>
-        </motion.div>
-
-        {/* Timeline */}
-
-        <div className="relative mt-10 mb-14 hidden xl:block">
-          {/* Base Line */}
-
-          <div className="absolute left-8 right-8 top-8 h-[2px] bg-slate-200" />
-
-          {/* Animated Line */}
+    <ScrollReveal>
+      <section
+        id="workflow"
+        className="bg-[var(--hero-background)] py-20 lg:py-18"
+      >
+        <div className="container-custom">
+          {/* Header */}
 
           <motion.div
-            initial={{ width: 0 }}
-            whileInView={{ width: "calc(100% - 64px)" }}
+            initial={{ opacity: 0, y: 25 }}
+            whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{
-              duration: 1.5,
-              ease: "easeOut",
-            }}
-            className="absolute left-8 top-8 h-[2px] bg-[var(--primary)]"
-          />
+            transition={{ duration: 0.6 }}
+            className="max-w-5xl"
+          >
+            <p className="mb-3 text-s font-semibold uppercase tracking-[0.3em] text-[var(--primary)]">
+              HOW IT WORKS
+            </p>
 
-          {/* Number Circles */}
+            <h2 className="text-3xl font-bold tracking-tight text-slate-950 md:text-3xl lg:text-[42px]">
+              One Verified{" "}
+              <span className="text-[var(--primary)]">Workflow</span>
+              .
+              <br />
+              From Activity to{" "}
+              <span className="text-[var(--primary)]">Achievement</span>.
+            </h2>
+          </motion.div>
 
-          <div className="relative flex justify-between">
-            {workflowSteps.map((step, index) => (
-              <motion.div
-                key={step.number}
-                initial={{
-                  opacity: 0,
-                  scale: 0.8,
-                }}
-                whileInView={{
-                  opacity: 1,
-                  scale: 1,
-                }}
-                viewport={{ once: true }}
-                transition={{
-                  delay: index * 0.15,
-                  duration: 0.4,
-                }}
-                className={`z-10 flex h-16 w-16 items-center justify-center rounded-full border-4 border-white text-2xl font-bold shadow-md transition-all duration-300
+          {/* Timeline */}
+
+          <div className="relative mt-6 mb-8 hidden xl:block">
+            {/* Base Line */}
+
+            <div className="absolute left-8 right-8 top-8 h-[2px] bg-slate-200" />
+
+            {/* Animated Line */}
+
+            <motion.div
+              initial={{ width: 0 }}
+              whileInView={{ width: "calc(100% - 64px)" }}
+              viewport={{ once: true }}
+              transition={{
+                duration: 1.5,
+                ease: "easeOut",
+              }}
+              className="absolute left-8 top-8 h-[2px] bg-[var(--primary)]"
+            />
+
+            {/* Number Circles */}
+
+            <div className="relative flex justify-between">
+              {workflowSteps.map((step, index) => (
+                <motion.div
+                  key={step.number}
+                  initial={{
+                    opacity: 0,
+                    scale: 0.8,
+                  }}
+                  whileInView={{
+                    opacity: 1,
+                    scale: 1,
+                  }}
+                  viewport={{ once: true }}
+                  transition={{
+                    delay: index * 0.15,
+                    duration: 0.4,
+                  }}
+                  className={`z-10 flex h-14 w-14 items-center justify-center rounded-full border-4 border-white text-xl font-bold shadow-md transition-all duration-300
                 ${
                   activeStep === index
                     ? "bg-[var(--primary)] text-white scale-110"
                     : "bg-white text-[var(--primary)]"
                 }
                 `}
-              >
-                {step.number}
-              </motion.div>
-            ))}
+                >
+                  {step.number}
+                </motion.div>
+              ))}
+            </div>
           </div>
-        </div>
 
-        {/* Cards */}
+          {/* Cards */}
 
-        <div className="grid items-stretch gap-8 lg:grid-cols-2 xl:grid-cols-4">
-          {workflowSteps.map((step, index) => (
-            <motion.div
-              onMouseEnter={() => setActiveStep(index)}
-              onMouseLeave={() => setActiveStep(null)}
-              key={step.number}
-              initial={{
-                opacity: 0,
-                y: 60,
-              }}
-              whileInView={{
-                opacity: 1,
-                y: 0,
-              }}
-              viewport={{ once: true }}
-              transition={{
-                duration: 0.6,
-                delay: index * 0.15,
-              }}
-              className="group h-full"
-            >
-              <div
-                className={`
+          <div className="grid items-stretch gap-8 lg:grid-cols-2 xl:grid-cols-4">
+            {workflowSteps.map((step, index) => (
+              <motion.div
+                onMouseEnter={() => setActiveStep(index)}
+                onMouseLeave={() => setActiveStep(null)}
+                key={step.number}
+                initial={{
+                  opacity: 0,
+                  y: 60,
+                }}
+                whileInView={{
+                  opacity: 1,
+                  y: 0,
+                }}
+                viewport={{ once: true }}
+                transition={{
+                  duration: 0.6,
+                  delay: index * 0.15,
+                }}
+                className="group h-full"
+              >
+                <div
+                  className={`
                   flex
                   h-full
-                  min-h-[340px]
+                  min-h-[260px]
                   flex-col
                   rounded-3xl
                   border
@@ -156,11 +159,11 @@ export default function WorkflowSection() {
                       ? "border-blue-300"
                       : "border-slate-200"
                   }`}
-              >
-                {/* Title */}
+                >
+                  {/* Title */}
 
-                <h3
-                  className={`
+                  <h3
+                    className={`
                     text-xl
                     font-bold
                     leading-tight
@@ -170,21 +173,21 @@ export default function WorkflowSection() {
 
                     ${activeStep === index ? "text-[var(--primary)]" : "text-slate-950"}
                 `}
-                >
-                  {step.title}
-                </h3>
+                  >
+                    {step.title}
+                  </h3>
 
-                {/* Description */}
+                  {/* Description */}
 
-                <p className="mt-3 text-m leading-9 text-slate-600">
-                  {step.description}
-                </p>
+                  <p className="mt-3 text-m leading-7 text-slate-600">
+                    {step.description}
+                  </p>
 
-                {/* Accent Line */}
+                  {/* Accent Line */}
 
-                <div className="mt-auto pt-8">
-                  <div
-                    className="
+                  <div className="mt-auto pt-8">
+                    <div
+                      className="
                       h-1
                       w-0
                       rounded-full
@@ -193,13 +196,14 @@ export default function WorkflowSection() {
                       duration-500
                       group-hover:w-20
                     "
-                  />
+                    />
+                  </div>
                 </div>
-              </div>
-            </motion.div>
-          ))}
+              </motion.div>
+            ))}
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </ScrollReveal>
   );
 }
