@@ -1,4 +1,4 @@
-"use client";
+/*"use client";
 import Link from "next/link";
 import Image from "next/image";
 import ScrollReveal from "@/components/ScrollReveal";
@@ -220,7 +220,7 @@ export default function Home() {
 >
   <div className="max-w-6xl mx-auto flex flex-col md:flex-row gap-8">
 
-    {/* LEFT */}
+    {/* LEFT *//*}
     <div>
       <h2 className="text-xl font-bold">SAAKSHYA</h2>
       <p className="text-gray-600 mt-2 max-w-sm">
@@ -229,7 +229,7 @@ export default function Home() {
       </p>
     </div>
 
-    {/* RIGHT SIDE */}
+    {/* RIGHT SIDE *//*}
     <div className="ml-auto flex flex-col items-end gap-4 text-gray-600">
 
       <div className="flex flex-col gap-2 items-end">
@@ -256,5 +256,24 @@ export default function Home() {
 </footer>
       </ScrollReveal>
     </main>
+  );
+}*/
+import Navbar from "@/components/layout/Navbar";
+import Hero from "@/components/home/Hero";
+import RolesSection from "@/components/home/RolesSection";
+import WorkflowSection from "@/components/home/WorkflowSection";
+import FeatureSection from "@/components/home/FeatureSection";
+import Footer from "@/components/layout/Footer";
+
+export default function Home() {
+  return (
+    <>
+      <Navbar />
+      <Hero />
+      <RolesSection />
+      <WorkflowSection />
+      <FeatureSection />
+      <Footer />
+    </>
   );
 }
