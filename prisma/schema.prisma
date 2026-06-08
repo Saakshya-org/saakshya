@@ -7,16 +7,28 @@ generator client {
   provider = "prisma-client-js"
 }
 
+// ---- ENUMS ----
 // Defines user access levels in Saakshya
-// STUDENT: participates in events
-// CLUB: creates and manages events
-// MENTOR: monitors student progress
 enum Role {
   STUDENT
   CLUB
   MENTOR
 }
 
+// Categories of university activities
+enum EventType {
+  CS
+  GP
+}
+
+// Verification status for uploaded certificates
+enum CertificateStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+// ---- MODELS ----
 // Stores all users imported from university records
 model User {
   id Int @id @default(autoincrement())
@@ -40,12 +52,7 @@ model User {
 
   // Event registrations belonging to this student
   registrations Registration[]
-}
-
-// Categories of university activities
-enum EventType {
-  CS
-  GP
+  certificates  Certificate[]
 }
 
 // Stores event details created by clubs
@@ -68,9 +75,13 @@ model Event {
   csHours Int?
 
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   // Students registered for this event
   registrations Registration[]
+
+  // Certificates uploaded by this student
+  certificates Certificate[] // NOTE: [] means one student can have many certificates
 }
 
 // Connects students with events
@@ -87,6 +98,7 @@ model Registration {
   event   Event @relation(fields: [eventId], references: [id])
 
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   // Updated after attendance verification by club
   attended Boolean @default(false)
@@ -94,4 +106,30 @@ model Registration {
   // Prevents duplicate registrations:
   // Same student cannot register for the same event twice
   @@unique([studentId, eventId])
+}
+
+model Certificate {
+  id Int @id @default(autoincrement()) // every is auto incremented
+
+  // Owner of the certificates
+  studentId Int
+  student   User @relation(fields: [studentId], references: [id], onDelete: Cascade) // if user deleted -> data deleted
+
+  // Location of uploaded certificate file 
+  fileUrl String
+
+  // Current verification status
+  status CertificateStatus @default(PENDING)
+
+  uploadedAt DateTime @default(now())
+
+  reviewedAt DateTime? // NOTE: ? refers to optional
+
+  // Optional feedback by the mentor
+  mentorFeedback String?
+  event          Event?  @relation(fields: [eventId], references: [id])
+  eventId        Int?
+
+  // Index for lookup 
+  @@index([studentId])
 }
