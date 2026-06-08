@@ -20,7 +20,7 @@ const navigation = [
   },
   {
     name: "Contact",
-    href: "#contact",
+    href: "#footer",
   },
 ];
 

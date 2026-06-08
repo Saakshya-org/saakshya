@@ -4,7 +4,7 @@ import { Mail, Phone } from "lucide-react";
 
 export default function Footer() {
   return (
-    <footer className="border-t border-slate-200 bg-white">
+    <footer id="footer" className="border-t border-slate-200 bg-white">
       <div className="container-custom py-20">
         {/* Main Footer */}
 
