@@ -135,3 +135,10 @@ JUN 6, 2026
 - Implemented JWT cookie invalidation on logout
 - Added secure authentication session termination flow
 
+JUN 10, 2026
+------------
+- Integrated Supabase Storage for certificate file handling
+- Added reusable Supabase backend client
+- Implemented authenticated student certificate upload API
+- Added certificate file validation and secure storage flow
+- Connected uploads with Certificate database records

@@ -27,9 +27,23 @@ export async function POST(req: NextRequest) {
         const formData = await req.formData(); // Get the form data from the request
         const file = formData.get("file") as File; // Get the file from the form data
 
+        // Metadata
+        const title = formData.get("title") as string;
+        const type = formData.get("type") as "CS" | "GP";
+        const date = formData.get("date") as string;
+        const description = formData.get("description") as string;
+        const csHours = formData.get("csHours") as string;
+
         if (!file) {
             return NextResponse.json(
                 { error: "No file uploaded" }, 
+                { status: 400 }
+            );
+        }
+
+        if (!title || !type || !date) {
+            return NextResponse.json(
+                { error: "Missing required fields." }, 
                 { status: 400 }
             );
         }
@@ -72,6 +86,17 @@ export async function POST(req: NextRequest) {
         const certificate = await prisma.certificate.create({
             data: {
                 studentId: user.id, // Associate the certificate with the authenticated user's ID
+
+                title,
+                type,
+                date: new Date(date),
+
+                description,
+
+                csHours: csHours
+                    ? Number(csHours)
+                    : null, // Convert csHours to a number if provided, otherwise set it to null
+                    
                 fileUrl: data.path, // Store the file path returned from Supabase in the database
             },
         });

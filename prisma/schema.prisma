@@ -79,9 +79,6 @@ model Event {
 
   // Students registered for this event
   registrations Registration[]
-
-  // Certificates uploaded by this student
-  certificates Certificate[] // NOTE: [] means one student can have many certificates
 }
 
 // Connects students with events
@@ -109,27 +106,33 @@ model Registration {
 }
 
 model Certificate {
-  id Int @id @default(autoincrement()) // every is auto incremented
+  id Int @id @default(autoincrement())
 
-  // Owner of the certificates
+  // Owner of certificate
   studentId Int
-  student   User @relation(fields: [studentId], references: [id], onDelete: Cascade) // if user deleted -> data deleted
+  student   User @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
-  // Location of uploaded certificate file 
+  // Certificate information
+  title String
+
+  type EventType
+
+  date DateTime
+
+  description String?
+
+  csHours Int?
+
+  // File location in Supabase
   fileUrl String
 
-  // Current verification status
   status CertificateStatus @default(PENDING)
 
   uploadedAt DateTime @default(now())
 
-  reviewedAt DateTime? // NOTE: ? refers to optional
+  reviewedAt DateTime?
 
-  // Optional feedback by the mentor
   mentorFeedback String?
-  event          Event?  @relation(fields: [eventId], references: [id])
-  eventId        Int?
 
-  // Index for lookup 
   @@index([studentId])
 }
