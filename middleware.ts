@@ -4,7 +4,7 @@ import { jwtVerify } from "jose";
 // Middleware to protect routes and ensure the user is authenticated
 // NextJS automatically applies this middleware to all routes in the same directory and subdirectories
 export async function middleware(req: NextRequest) {
-    const token = req.cookies.get("token")?.value;
+    const token = req.cookies.get("token")?.value; 
     const pathname = req.nextUrl.pathname; // Get the path of the request
 
     // If the user is not authenticated and trying to access a protected route, redirect to login
