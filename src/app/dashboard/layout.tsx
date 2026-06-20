@@ -79,7 +79,22 @@ export default function DashboardLayout({
   const menuItems = menuConfig[role];
 
   return (
-    <div className="flex min-h-screen bg-gradient-to-br from-blue-200 via-white to-blue-300">
+    <div className="relative flex min-h-screen overflow-hidden bg-[var(--hero-background)]">
+      <div
+    aria-hidden="true"
+    className="
+      absolute
+      left-1/2
+      top-[35%]
+      -z-10
+      h-[500px]
+      w-[500px]
+      -translate-x-1/2
+      rounded-full
+      bg-blue-300/20
+      blur-[140px]
+    "
+  />
       {/* CLOSED SIDEBAR */}
       {!isOpen && (
         <div className="fixed left-1 top-1/2 -translate-y-1/2 z-50">
@@ -172,7 +187,17 @@ export default function DashboardLayout({
       )}
 
       {/* MAIN CONTENT */}
-      <div className="flex-1 p-6">{children}</div>
+      <div
+  className={`
+    flex-1
+    p-6
+    transition-all
+    duration-300
+    ${isOpen ? "pl-6" : "pl-24"}
+  `}
+>
+  {children}
+</div>
     </div>
   );
 }
