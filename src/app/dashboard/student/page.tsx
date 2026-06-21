@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
+import ProgressOverview from "@/components/dashboard/student/ProgressOverview";
+
 
 type HistoryEvent = {
   eventId: number;
@@ -79,49 +81,21 @@ export default function StudentDashboard() {
     return <div className="p-6">Loading dashboard...</div>;
   }
 
-  return (
-    <div className="space-y-6">
-      {/* 🔹 TOP CARDS */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <StatCard title="CS Hours" value={csHours} sub="/ 140" />
-        <StatCard title="GP Certificates" value={gpHistory.length} sub="/ 15" />
-        <StatCard title="Events" value={totalEvents} />
-        <StatCard title="Activity" value={allActivity.length} />
-      </div>
+ return (
+  <div className="space-y-6">
+    
 
-      {/* 🔹 PROGRESS */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <ProgressCard
-          title="CS Hours Progress"
-          subtitle="Community Service"
-          percent={csPercent}
-          footer1={`Completed: ${csHours} / ${REQUIRED_CS}`}
-          footer2={`Remaining: ${Math.max(REQUIRED_CS - csHours, 0)}`}
-        />
+    <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
+      <ProgressOverview
+        csHours={csHours}
+      />
 
-        <ProgressCard
-          title="GP Certificates"
-          subtitle="General Proficiency"
-          percent={Math.round((gpHistory.length / REQUIRED_GP) * 100)}
-          footer1={`Verified: ${gpHistory.length} / ${REQUIRED_GP}`}
-          footer2={`Pending: 0`}
-        />
-      </div>
-
-      {/* 🔹 MAIN */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* 🔥 RECENT ACTIVITY */}
-        <div className="lg:col-span-2">
-          <ActivityCard data={allActivity} />
-        </div>
-
-        {/* 🔥 UPCOMING EVENTS */}
-        <div>
-          <EventsCard events={upcomingEvents} />
-        </div>
+      <div className="rounded-3xl bg-white p-6">
+        GP Analytics Coming Soon
       </div>
     </div>
-  );
+  </div>
+);
 }
 
 // 🔹 COMPONENTS
