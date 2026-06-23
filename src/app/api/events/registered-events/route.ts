@@ -4,21 +4,21 @@ import { getUserFromToken } from '@/lib/auth';
 import prisma from "@/lib/prisma";
 
 export async function GET() {
-    try {
+  try {
         const user = await getUserFromToken(); // Authenticate the user
 
-        if (!user) {
+    if (!user) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-        }
+    }
 
     if (user.role !== "STUDENT") {
       return NextResponse.json(
         { error: "Forbidden: Only student users can view registered events" },
         { status: 403 }
       );
-        }
+    }
 
-        const registerations = await prisma.registration.findMany({
+    const registerations = await prisma.registration.findMany({
       where: {
         studentId: user.id,
       },
@@ -49,8 +49,8 @@ export async function GET() {
       },
       orderBy: {
         createdAt: "desc",
-            },
-        });
+      },
+    });
 
     return NextResponse.json(
       {
@@ -59,12 +59,12 @@ export async function GET() {
       },
       { status: 200 }
     );
-    } catch (error) {
+  } catch (error) {
     console.error("Error fetching registered events:", error);
 
     return NextResponse.json(
       { error: "Failed to fetch registered events" },
       { status: 500 }
     );
-    }
+  }
 }
