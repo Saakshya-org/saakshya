@@ -11,21 +11,60 @@ export async function GET() {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
-        if (user.role !== 'STUDENT') {
-            return NextResponse.json({ error: 'Forbidden: Only student users can view registered events' }, { status: 403 });
+    if (user.role !== "STUDENT") {
+      return NextResponse.json(
+        { error: "Forbidden: Only student users can view registered events" },
+        { status: 403 }
+      );
         }
 
         const registerations = await prisma.registration.findMany({
-            where: {studentId: user.id},
-            include: {
-                event: true, // Include event details in the response
+      where: {
+        studentId: user.id,
+      },
+      select: {
+        id: true,
+        studentId: true,
+        eventId: true,
+        attended: true,
+        createdAt: true,
+        updatedAt: true,
+        event: {
+          select: {
+            id: true,
+            title: true,
+            description: true,
+            location: true,
+            date: true,
+            type: true,
+            csHours: true,
+            club: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+          },
+        },
+      },
+      orderBy: {
+        createdAt: "desc",
             },
         });
 
-        // Return the list of registered events for the authenticated student
-        return NextResponse.json({ registerations });
+    return NextResponse.json(
+      {
+        registerations,
+        count: registerations.length,
+      },
+      { status: 200 }
+    );
     } catch (error) {
-        console.error('Error fetching registered events:', error);
-        return NextResponse.json({ error: 'Failed to fetch registered events' }, { status: 500 });
+    console.error("Error fetching registered events:", error);
+
+    return NextResponse.json(
+      { error: "Failed to fetch registered events" },
+      { status: 500 }
+    );
     }
 }
