@@ -6,6 +6,42 @@ import prisma from "@/lib/prisma";
 
 import { loginRateLimit } from "@/lib/rateLimit";
 
+// This endpoint handles user login. It checks the provided email and 
+// password, and if valid, generates a JWT token and sets it as an 
+// HTTP-only cookie in the response.
+/**
+ * @swagger
+ * /api/login:
+ *   post:
+ *     tags:
+ *       - Auth
+ *     summary: Login a user
+ *     description: Authenticates a user using their email and password.
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - email
+ *               - password
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 example: student@ncuindia.edu
+ *               password:
+ *                 type: string
+ *                 example: myPassword123
+ *     responses:
+ *       200:
+ *         description: Login successful
+ *       401:
+ *         description: Invalid email or password
+ *       500:
+ *         description: Internal server error
+ */
+
 export async function POST(req: Request) {
   try {
 
