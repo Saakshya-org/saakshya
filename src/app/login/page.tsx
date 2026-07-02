@@ -23,24 +23,26 @@ export default function LoginPage() {
 
   const [showPassword, setShowPassword] = useState(false);
 
-  const [rememberMe, setRememberMe] = useState(false);
-
   const [loading, setLoading] = useState(false);
 
   const [message, setMessage] = useState("");
-  const [messageType, setMessageType] = useState<
-    "success" | "error" | ""
-  >("");
+  const [messageType, setMessageType] = useState<"success" | "error" | "">("");
 
-  const handleSubmit = async (
-    e: React.FormEvent<HTMLFormElement>
-  ) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
+    if (!email.trim() || !password.trim()) {
+      setMessage("Please fill all required fields.");
+      setMessageType("error");
+      return;
+    }
+
     setLoading(true);
-    setMessage("");
 
     try {
+      if (!email.trim() || !password.trim()) {
+        return;
+      }
       const response = await fetch("/api/login", {
         method: "POST",
 
@@ -53,16 +55,13 @@ export default function LoginPage() {
         body: JSON.stringify({
           email,
           password,
-          rememberMe,
         }),
       });
 
       const data = await response.json();
 
       if (response.ok) {
-        setMessage(
-          "Authentication successful. Redirecting..."
-        );
+        setMessage("Authentication successful. Redirecting...");
 
         setMessageType("success");
 
@@ -84,19 +83,14 @@ export default function LoginPage() {
             default:
               router.push("/");
           }
-        }, 1000);
+        }, 600);
       } else {
-        setMessage(
-          data.error ||
-            "Invalid email or password."
-        );
+        setMessage(data.error || "Invalid email or password.");
 
         setMessageType("error");
       }
     } catch {
-      setMessage(
-        "Something went wrong. Please try again."
-      );
+      setMessage("Something went wrong. Please try again.");
 
       setMessageType("error");
     }
@@ -116,66 +110,27 @@ export default function LoginPage() {
         <div className="absolute right-[15%] bottom-[20%] h-[300px] w-[300px] rounded-full bg-blue-600/15 blur-[120px]" />
       </div>
 
-      <div className="relative z-10 mx-auto grid w-full max-w-6xl overflow-hidden rounded-[32px] border border-slate-200 bg-white shadow-[var(--shadow-elevated)] transition-all duration-300 hover:shadow-[0_20px_60px_rgba(37,99,235,0.12)] lg:grid-cols-2">
+      <div className="relative z-10 mx-auto grid w-full max-w-6xl overflow-hidden rounded-[36px] border border-slate-200 bg-white shadow-[var(--shadow-elevated)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_20px_60px_rgba(37,99,235,0.12)] lg:grid-cols-2">
         {/* Left Side */}
 
         <div className="relative hidden overflow-hidden bg-gradient-to-br from-[#1e40af] via-[#2563eb] to-[#3b82f6] p-8 text-white lg:flex lg:flex-col lg:justify-between">
-          <div className="absolute -top-24 -right-24 h-72 w-72 rounded-full bg-white/10 blur-3xl" />
-          <div className="absolute bottom-0 left-0 h-64 w-64 rounded-full bg-white/10 blur-3xl" />
+          <div className="relative z-10 flex h-full flex-col items-center justify-center text-center">
+            <Image
+              src="/logo.jpeg"
+              alt="Saakshya"
+              width={200}
+              height={200}
+              className="rounded-3xl bg-white p-4 shadow-lg"
+            />
 
-          <div className="relative z-10">
-            <div className="flex items-center gap-3">
-              <Image
-                src="/logo.jpeg"
-                alt="Saakshya"
-                width={72}
-                height={72}
-                className="rounded-2xl bg-white p-2"
-              />
-
-              <div>
-                <p className="text-sm uppercase tracking-[0.2em] text-blue-100">
-                  Student Development Platform
-                </p>
-
-                <h2 className="text-3xl font-bold">SAAKSHYA</h2>
-              </div>
-            </div>
-
-            <h1 className="mt-6 text-4xl font-bold leading-tight">
-              Track.
-              <br />
-              Verify.
-              <br />
-              Achieve.
-            </h1>
-
-            <p className="mt-6 max-w-md text-lg leading-7 text-blue-100">
-              Transform participation into verified achievements and build
-              trusted institutional records through one unified platform.
+            <p className="mt-8 text-lg font-medium text-xl text-blue-100">
+              Verified Student Activity Platform
             </p>
 
-            <div className="mt-6 space-y-2">
-              <div className="flex items-center gap-3">
-                <span>✓</span>
-                <span>Verified Achievement Records</span>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <span>✓</span>
-                <span>Student Activity Tracking</span>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <span>✓</span>
-                <span>Institutional Analytics</span>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <span>✓</span>
-                <span>Secure Role-Based Access</span>
-              </div>
-            </div>
+            <p className="mt-8 max-w-md text-lg leading-8 text-blue-100">
+              Track participation, verify achievements, and maintain trusted
+              institutional records through a unified university ecosystem.
+            </p>
           </div>
         </div>
 
@@ -200,11 +155,11 @@ export default function LoginPage() {
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="mt-8 space-y-6">
+          <form onSubmit={handleSubmit} className="mt-8 space-y-6 ">
             {/* Email */}
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-slate-700">
+              <label className="mb-2 block text-sm font-medium text-slate-700 ">
                 Email Address
               </label>
 
@@ -216,6 +171,7 @@ export default function LoginPage() {
 
                 <input
                   type="email"
+                  autoComplete="email"
                   placeholder="you@university.edu"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -240,6 +196,7 @@ export default function LoginPage() {
 
                 <input
                   type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
                   placeholder="Enter your password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -256,6 +213,22 @@ export default function LoginPage() {
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
+            </div>
+
+            <div className="flex justify-end">
+              <Link
+                href="/forgot-password"
+                className="
+      text-sm
+      font-medium
+      text-[var(--primary)]
+      transition-colors
+      hover:text-blue-700
+      hover:underline
+    "
+              >
+                Forgot Password?
+              </Link>
             </div>
 
             {/* Submit */}
@@ -328,16 +301,25 @@ export default function LoginPage() {
 
             {message && (
               <div
-                className={`rounded-xl p-3 text-sm font-medium ${
+                className={`rounded-xl border p-3 text-sm font-medium ${
                   messageType === "success"
-                    ? "bg-green-50 text-green-700"
-                    : "bg-red-50 text-red-700"
+                    ? "border-green-200 bg-green-50 text-green-700"
+                    : "border-red-200 bg-red-50 text-red-700"
                 }`}
               >
                 {message}
               </div>
             )}
           </form>
+          <div className="mt-8 border-t border-slate-200 pt-6">
+            <p className="text-center text-sm text-slate-500">
+              Authentication is managed through university ERP credentials.
+            </p>
+
+            <p className="mt-2 text-center text-sm font-medium text-[var(--primary)]">
+              Use your assigned ERP email and password to sign in.
+            </p>
+          </div>
         </div>
       </div>
     </div>
