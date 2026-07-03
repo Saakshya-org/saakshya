@@ -15,7 +15,7 @@ export default function DashboardLayout({
       <div className="pl-[95px]">
         <DashboardNavbar />
         <main className="px-8 pt-28 pb-6">{children}</main>{" "}
-ch      </div>
+      </div>
     </div>
   );
 }

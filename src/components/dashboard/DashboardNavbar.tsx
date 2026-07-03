@@ -11,25 +11,67 @@ export default function DashboardNavbar() {
   const router = useRouter();
 
   const [profileOpen, setProfileOpen] = useState(false);
+  const [notificationOpen, setNotificationOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
 
-  const dropdownRef = useRef<HTMLDivElement>(null);
+  const profileRef = useRef<HTMLDivElement>(null);
+  const notificationRef = useRef<HTMLDivElement>(null);
 
   const getPageTitle = () => {
-    if (pathname.includes("/opportunities")) return "Upcoming Events";
-    if (pathname.includes("/activities")) return "My Activities";
-    if (pathname.includes("/submissions")) return "Submissions";
-    if (pathname.includes("/portfolio")) return "Portfolio";
+    const routes: Record<string, string> = {
+      // Student
+      "/dashboard/student": "Dashboard",
+      "/dashboard/student/opportunities": "Upcoming Events",
+      "/dashboard/student/activities": "My Activities",
+      "/dashboard/student/submissions": "Submissions",
+      "/dashboard/student/portfolio": "Portfolio",
 
-    return "Dashboard";
+      // Club
+      "/dashboard/club": "Dashboard",
+      "/dashboard/club/event": "Create Event",
+      "/dashboard/club/post-event": "Post Event",
+      "/dashboard/club/attendance": "Attendance",
+
+      // Mentor
+      "/dashboard/mentor": "Dashboard",
+      "/dashboard/mentor/review": "Review Queue",
+      "/dashboard/mentor/students": "Students",
+      "/dashboard/mentor/analytics": "Analytics",
+    };
+
+    const matched = Object.entries(routes)
+      .sort((a, b) => b[0].length - a[0].length)
+      .find(([route]) => pathname.startsWith(route));
+
+    return matched?.[1] || "Dashboard";
   };
+
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 1024);
+    };
+
+    handleResize();
+
+    window.addEventListener("resize", handleResize);
+
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node)
+        profileRef.current &&
+        !profileRef.current.contains(event.target as Node)
       ) {
         setProfileOpen(false);
+      }
+
+      if (
+        notificationRef.current &&
+        !notificationRef.current.contains(event.target as Node)
+      ) {
+        setNotificationOpen(false);
       }
     };
 
@@ -55,36 +97,28 @@ export default function DashboardNavbar() {
     <header
       className="
         fixed
-        top-4
-        left-20
+        top-3
+        left-[95px]
         right-4
-
-        md:left-24
-        md:right-6
-
         z-40
       "
     >
       <div
         className="
-          flex
           h-20
-          items-center
-          justify-between
-
           rounded-[30px]
-
           border
           border-white/50
-
           bg-white/75
+          backdrop-blur-xl
+          shadow-lg
 
           px-4
           md:px-8
 
-          shadow-lg
-
-          backdrop-blur-xl
+          flex
+          items-center
+          justify-between
         "
       >
         {/* LEFT */}
@@ -103,7 +137,7 @@ export default function DashboardNavbar() {
               SAAKSHYA
             </h1>
 
-            <p className="hidden text-xs text-slate-500 md:block">
+            <p className="hidden md:block text-xs text-slate-500">
               Verified Student Activity Platform
             </p>
           </div>
@@ -111,8 +145,8 @@ export default function DashboardNavbar() {
 
         {/* CENTER */}
 
-        <div className="hidden md:block">
-          <h2 className="text-xl font-semibold text-slate-950">
+        <div className="hidden lg:block">
+          <h2 className="text-xl font-semibold text-slate-900">
             {getPageTitle()}
           </h2>
         </div>
@@ -120,26 +154,25 @@ export default function DashboardNavbar() {
         {/* RIGHT */}
 
         <div className="flex items-center gap-3">
-          {/* Notification */}
+          {/* NOTIFICATIONS */}
 
-          <div className="group relative">
+          <div
+            ref={notificationRef}
+            className="relative"
+            onMouseEnter={() => !isMobile && setNotificationOpen(true)}
+            onMouseLeave={() => !isMobile && setNotificationOpen(false)}
+          >
             <button
+              onClick={() => isMobile && setNotificationOpen(!notificationOpen)}
               className="
                 relative
-
                 rounded-2xl
-
-                border
-                border-slate-200
-
+                
+                
                 bg-white
-
                 p-3
-
                 transition-all
                 duration-200
-
-                hover:-translate-y-0.5
                 hover:shadow-md
               "
             >
@@ -150,10 +183,8 @@ export default function DashboardNavbar() {
                   absolute
                   right-3
                   top-3
-
                   h-2
                   w-2
-
                   rounded-full
                   bg-red-500
                 "
@@ -161,138 +192,134 @@ export default function DashboardNavbar() {
             </button>
 
             <div
-              className="
-                pointer-events-none
-
+              className={`
                 absolute
                 right-0
                 top-14
 
-                whitespace-nowrap
+                w-64
 
-                rounded-xl
-
+                rounded-2xl
                 bg-slate-900
 
-                px-3
-                py-2
+                px-4
+                py-3
 
-                text-xs
+                text-sm
                 text-white
-
-                opacity-0
 
                 transition-all
                 duration-200
 
-                group-hover:opacity-100
-              "
+                ${
+                  notificationOpen
+                    ? "opacity-100 visible"
+                    : "opacity-0 invisible"
+                }
+              `}
             >
-              No notifications available
+              No notifications available.
             </div>
           </div>
 
-          {/* Profile */}
+          {/* PROFILE */}
 
-          <div className="relative group">
+          <div
+            ref={profileRef}
+            className="relative"
+            onMouseEnter={() => !isMobile && setProfileOpen(true)}
+            onMouseLeave={() => !isMobile && setProfileOpen(false)}
+          >
             <button
+              onClick={() => isMobile && setProfileOpen(!profileOpen)}
               className="
-      flex
-      items-center
-      gap-3
+                flex
+                items-center
+                gap-3
 
-      rounded-2xl
+                rounded-2xl
 
-      border
-      border-slate-200
+                bg-white
 
-      bg-white
+                px-3
+                py-2
 
-      px-3
-      py-2
+                transition-all
+                duration-200
 
-      transition-all
-      duration-200
-
-      hover:-translate-y-0.5
-      hover:shadow-md
-    "
+                hover:shadow-md
+              "
             >
               <div
                 className="
-        flex
-        h-10
-        w-10
-        items-center
-        justify-center
+                  flex
+                  h-10
+                  w-10
+                  items-center
+                  justify-center
 
-        rounded-full
+                  rounded-full
 
-        bg-gradient-to-br
-        from-blue-600
-        to-blue-500
+                  bg-gradient-to-br
+                  from-blue-600
+                  to-blue-500
 
-        font-semibold
-        text-white
-      "
+                  font-semibold
+                  text-white
+                "
               >
                 IA
               </div>
             </button>
 
-            {/* Dropdown */}
-
             <div
-              className="
-      invisible
+              className={`
+                absolute
+                right-0
+                top-14
 
-      absolute
-      right-0
-      top-14
+                w-72
 
-      w-72
+                overflow-hidden
 
-      overflow-hidden
+                rounded-[28px]
 
-      rounded-[28px]
+                border
+                border-slate-200
 
-      border
-      border-slate-200
+                bg-white
 
-      bg-white
+                shadow-xl
 
-      shadow-xl
+                transition-all
+                duration-200
 
-      opacity-0
-
-      transition-all
-      duration-200
-
-      group-hover:visible
-      group-hover:opacity-100
-    "
+                ${
+                  profileOpen
+                    ? "visible opacity-100 translate-y-0"
+                    : "invisible opacity-0 -translate-y-2"
+                }
+              `}
             >
-              {/* User */}
-
               <div className="border-b border-slate-200 p-5">
                 <div className="flex items-center gap-3">
                   <div
                     className="
-            flex
-            h-12
-            w-12
-            items-center
-            justify-center
+                      flex
+                      h-12
+                      w-12
+                      items-center
+                      justify-center
 
-            rounded-full
+                      rounded-full
 
-            bg-gradient-to-br
-            from-blue-600
-            to-blue-500
+                      bg-gradient-to-br
+                      from-blue-600
+                      to-blue-500
 
-            font-bold
-            text-white
-          "
+                      font-bold
+                      text-white
+                    "
                   >
                     IA
                   </div>
@@ -302,46 +329,60 @@ export default function DashboardNavbar() {
                       Isha Aggarwal
                     </h3>
 
-                    <div className="mt-1 flex items-center gap-2">
-                      <div className="h-2 w-2 rounded-full bg-green-500" />
-
-                      <span className="text-sm text-slate-500">
-                        Outstanding
-                      </span>
-                    </div>
+                    <p className="text-sm text-slate-500">Roll No. 220101234</p>
                   </div>
                 </div>
               </div>
 
-              <Link
-                href="/dashboard/change-password"
-                className="flex items-center rounded-2xl px-4 py-3 text-slate-700 hover:bg-slate-50"
-              >
-                Change Password
-              </Link>
-              {/* Logout */}
-
               <div className="p-3">
+                <Link
+                  href="/dashboard/change-password"
+                  className="
+                    flex
+                    w-full
+                    items-center
+
+                    rounded-2xl
+
+                    bg-blue-50
+
+                    px-4
+                    py-3
+
+                    font-medium
+                    text-blue-700
+
+                    transition-all
+                    duration-200
+
+                    hover:bg-blue-100
+                  "
+                >
+                  Change Password
+                </Link>
+
                 <button
                   onClick={handleLogout}
                   className="
-          flex
-          w-full
-          items-center
-          gap-3
+                    mt-2
+                    flex
+                    w-full
+                    items-center
+                    gap-3
 
-          rounded-2xl
+                    rounded-2xl
+                    bg-red-50
+                    px-4
+                    py-3
 
-          px-4
-          py-3
+                    font-medium
+                    text-red-600
 
-          text-red-600
+                    transition-all
+                    duration-200
 
-          transition-all
-          duration-200
-
-          hover:bg-red-50
-        "
+                    hover:bg-red-100
+                  "
                 >
                   <LogOut size={18} />
                   Logout
