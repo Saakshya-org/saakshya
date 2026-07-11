@@ -17,7 +17,7 @@ export default function NumberField({
   label,
   required = false,
   min = 0,
-  max = 1000,
+  max = 100,
 }: NumberFieldProps) {
   const form = useFormContext();
   return (

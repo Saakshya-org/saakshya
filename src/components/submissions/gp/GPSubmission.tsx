@@ -1,27 +1,426 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
+import { FormProvider } from "react-hook-form";
+
+import { useGPForm } from "@/hooks/useGPForm";
+
+import type { GPFormData } from "@/lib/validations/gp-schema";
+
+import FormStepper from "@/components/ui/form/FormStepper";
+import FormSection from "@/components/ui/form/FormSection";
+import FormTitle from "@/components/ui/form/FormTitle";
+import FormFooter from "@/components/ui/form/FormFooter";
+
+import InputField from "@/components/ui/form/InputField";
+import SelectField from "@/components/ui/form/SelectField";
+import DatePickerField from "@/components/ui/form/DatePickerField";
+import TextAreaField from "@/components/ui/form/TextAreaField";
+import UploadZone from "@/components/ui/form/UploadZone";
+import { GP_ACTIVITY_TYPES } from "@/lib/gp/activity-config";
+import NumberField from "@/components/ui/form/NumberField";
+
 type GPSubmissionProps = {
   category: "upskilling" | "technical" | "sports";
 };
+const ACTIVITY_LAYOUT = {
+  "Online Course": "learning",
+  Certification: "learning",
+  Bootcamp: "learning",
+
+  "Startup Program": "startup",
+  Incubation: "startup",
+
+  Internship: "internship",
+
+  "Research Project": "research",
+
+  Hackathon: "technical",
+  Workshop: "technical",
+  Conference: "technical",
+  Competition: "technical",
+  "Technical Event": "technical",
+
+  "Sports Event": "sports",
+  "Cultural Event": "sports",
+  Performance: "sports",
+
+  "Dean's List": "deans",
+
+  Other: "other",
+} as const;
 
 export default function GPSubmission({ category }: GPSubmissionProps) {
+  const form = useGPForm();
+  const activityType = form.watch("activityType");
+  const activityLayout = activityType
+    ? ACTIVITY_LAYOUT[activityType as keyof typeof ACTIVITY_LAYOUT]
+    : undefined;
+
+  const [activeStep, setActiveStep] = useState("activity-details");
+  const onSubmit = (data: GPFormData) => {
+    console.log(data);
+  };
+
+  useEffect(() => {
+    const sections = document.querySelectorAll<HTMLElement>("section[id]");
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setActiveStep(entry.target.id);
+          }
+        });
+      },
+      {
+        root: null,
+        rootMargin: "-20% 0px -60% 0px",
+        threshold: 0.2,
+      },
+    );
+
+    sections.forEach((section) => observer.observe(section));
+
+    return () => {
+      sections.forEach((section) => observer.unobserve(section));
+    };
+  }, []);
   return (
-    <div className="space-y-8">
-      {/* Activity Details */}
+    <FormProvider {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+        <FormStepper
+          activeStep={activeStep}
+          steps={[
+            {
+              id: "activity-details",
+              title: "Activity",
+            },
+            {
+              id: "description",
+              title: "Description",
+            },
+            {
+              id: "documents",
+              title: "Documents",
+            },
+          ]}
+        />
+        <FormSection id="activity-details">
+          <FormTitle
+            number={1}
+            title="Activity Details"
+            description="Provide the basic information about your activity."
+            tips={[
+              "Use the official event or activity name.",
+              "Mention the organizing institution or platform.",
+              "Choose the correct activity type.",
+            ]}
+          />
 
-      <div>Activity Details Section</div>
+          <div className="grid gap-5 md:grid-cols-2">
+            <InputField
+              name="activityTitle"
+              label="Activity Title"
+              placeholder="e.g. Smart India Hackathon 2026"
+              required
+            />
 
-      {/* Category Specific */}
+            <InputField
+              name="organization"
+              label="Organizer / Institution"
+              placeholder="e.g. Ministry of Education"
+              required
+            />
 
-      <div>Category Details Section ({category})</div>
+            <SelectField
+              name="activityType"
+              label="Activity Type"
+              placeholder="Select activity type"
+              required
+              options={GP_ACTIVITY_TYPES[category].map((item) => ({
+                label: item,
+                value: item,
+              }))}
+            />
 
-      {/* Description */}
+            {/* Dynamic fields */}
+            {(activityType === "Online Course" ||
+              activityType === "Certification") && (
+              <InputField
+                name="credentialUrl"
+                label="Credential URL"
+                placeholder="https://..."
+                required
+              />
+            )}
 
-      <div>Description Section</div>
+            {activityType === "Incubation" && (
+              <SelectField
+                name="currentStage"
+                label="Current Stage"
+                placeholder="Select current stage"
+                required
+                options={[
+                  { label: "Idea Stage", value: "idea" },
+                  { label: "Prototype", value: "prototype" },
+                  { label: "MVP", value: "mvp" },
+                  { label: "Startup Registered", value: "registered" },
+                ]}
+              />
+            )}
 
-      {/* Documents */}
+            {activityType === "Internship" && (
+              <>
+                <SelectField
+                  name="internshipMode"
+                  label="Internship Mode"
+                  placeholder="Select mode"
+                  required
+                  options={[
+                    { label: "Offline", value: "offline" },
+                    { label: "Online", value: "online" },
+                    { label: "Hybrid", value: "hybrid" },
+                  ]}
+                />
 
-      <div>Documents Section</div>
-    </div>
+                <InputField
+                  name="stipend"
+                  label="Stipend"
+                  placeholder="Optional"
+                  type="number"
+                />
+              </>
+            )}
+
+            {activityType === "Research Project" && (
+              <>
+                <InputField
+                  name="researchDomain"
+                  label="Research Domain"
+                  placeholder="e.g. Artificial Intelligence"
+                  required
+                />
+
+                <SelectField
+                  name="researchStatus"
+                  label="Research Status"
+                  placeholder="Select status"
+                  required
+                  options={[
+                    { label: "Ongoing", value: "ongoing" },
+                    { label: "Submitted", value: "submitted" },
+                    { label: "Published", value: "published" },
+                    { label: "Presented", value: "presented" },
+                  ]}
+                />
+              </>
+            )}
+
+            {(activityType === "Hackathon" ||
+              activityType === "Technical Event") && (
+              <>
+                <InputField
+                  name="projectName"
+                  label="Project Name"
+                  placeholder="e.g. AI-Based Crop Disease Detection"
+                  required
+                />
+
+                <InputField
+                  name="achievement"
+                  label="Achievement"
+                  placeholder="Winner, Finalist, Participation..."
+                />
+              </>
+            )}
+
+            {activityType === "Sports Event" && (
+              <>
+                <InputField
+                  name="sportName"
+                  label="Sports Name"
+                  placeholder="e.g. Basketball"
+                  required
+                />
+
+                <SelectField
+                  name="sportsLevel"
+                  label="Level"
+                  placeholder="Select level"
+                  required
+                  options={[
+                    { label: "Inter College", value: "inter-college" },
+                    { label: "University", value: "university" },
+                    { label: "State", value: "state" },
+                    { label: "National", value: "national" },
+                    { label: "International", value: "international" },
+                  ]}
+                />
+
+                <InputField
+                  name="achievement"
+                  label="Achievement"
+                  placeholder="Winner, Runner Up, Participation"
+                />
+              </>
+            )}
+
+            {activityType === "Cultural Event" && (
+              <>
+                <InputField
+                  name="eventCategory"
+                  label="Category"
+                  placeholder="Dance, Music, Theatre..."
+                  required
+                />
+
+                <InputField
+                  name="achievement"
+                  label="Achievement"
+                  placeholder="Winner, Participation..."
+                />
+              </>
+            )}
+
+            {activityType === "Dean's List" && (
+              <>
+                <SelectField
+                  name="semester"
+                  label="Semester"
+                  placeholder="Select semester"
+                  required
+                  options={[
+                    { label: "Semester 1", value: "1" },
+                    { label: "Semester 2", value: "2" },
+                    { label: "Semester 3", value: "3" },
+                    { label: "Semester 4", value: "4" },
+                    { label: "Semester 5", value: "5" },
+                    { label: "Semester 6", value: "6" },
+                    { label: "Semester 7", value: "7" },
+                    { label: "Semester 8", value: "8" },
+                    { label: "Semester 9", value: "9" },
+                    { label: "Semester 10", value: "10" },
+                  ]}
+                />
+
+                <InputField
+                  name="cgpa"
+                  label="CGPA"
+                  placeholder="e.g. 9.52"
+                  type="number"
+                  required
+                />
+              </>
+            )}
+
+            {activityType === "Other" && (
+              <InputField
+                name="otherActivityType"
+                label="Specify Activity Type"
+                placeholder="Enter activity type"
+                required
+              />
+            )}
+
+            <InputField
+              name="location"
+              label="Location"
+              placeholder="e.g. Gurugram"
+              required
+            />
+
+            <InputField
+              name="role"
+              label="Role / Participation"
+              placeholder="e.g. Team Leader, Volunteer, Participant"
+              required
+            />
+
+            <DatePickerField
+              name="startDate"
+              label="Start Date"
+              placeholder="Select start date"
+              required
+            />
+
+            <DatePickerField
+              name="endDate"
+              label="End Date"
+              placeholder="Select end date"
+              required
+            />
+          </div>
+        </FormSection>
+
+        <FormSection id="description">
+          <FormTitle
+            number={2}
+            title="Activity Description"
+            description="Provide a brief summary of your participation, responsibilities, achievements, or learning outcomes."
+            tips={[
+              "Clearly explain your contribution.",
+              "Mention awards or achievements if applicable.",
+              "Ensure the description matches the uploaded proof.",
+            ]}
+          />
+
+          <TextAreaField
+            name="description"
+            label="Description"
+            placeholder="Example: Participated in Smart India Hackathon 2026 as the backend developer. Designed REST APIs using FastAPI, collaborated with a four-member team, and reached the final evaluation round..."
+            rows={8}
+            maxLength={1000}
+            required
+          />
+        </FormSection>
+
+        <FormSection id="documents">
+          <FormTitle
+            number={3}
+            title="Supporting Documents"
+            description="Upload supporting documents related to this activity."
+            tips={[
+              "Upload the official certificate whenever available.",
+              "Additional documents can include result sheets, offer letters, or participation proof.",
+              "Images should clearly show the activity.",
+            ]}
+          />
+
+          <div className="grid gap-6 xl:grid-cols-3">
+            <UploadZone
+              name="certificate"
+              title="Certificate / Proof"
+              subtitle="PDF, JPG, PNG • Maximum 1 file"
+              accept=".pdf,.jpg,.jpeg,.png"
+              required
+              multiple={false}
+              maxFiles={1}
+            />
+
+            <UploadZone
+              name="supportingDocuments"
+              title="Supporting Documents"
+              subtitle="Optional • Maximum 2 files"
+              accept=".pdf,.jpg,.jpeg,.png"
+              multiple
+              maxFiles={2}
+            />
+
+            <UploadZone
+              name="activityPhotos"
+              title="Activity Images(Geo-tagged)"
+              subtitle="Optional • Maximum 2 images"
+              accept="image/*"
+              required
+              multiple
+              maxFiles={2}
+            />
+          </div>
+        </FormSection>
+        <FormFooter submitText="Submit General Proficiency" />
+      </form>
+    </FormProvider>
   );
 }

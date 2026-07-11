@@ -10,6 +10,7 @@ const communityServiceBaseSchema = z.object({
   organization: z.string().trim().min(3, "Organization name is required."),
 
   category: z.string().min(1, "Please select a category."),
+  otherCategory: z.string().optional(),
 
   hours: z
     .number()
@@ -58,13 +59,30 @@ const communityServiceBaseSchema = z.object({
     .max(2, "Maximum 2 activity photos allowed."),
 });
 
-export const communityServiceSchema = communityServiceBaseSchema.refine(
-  (data: z.infer<typeof communityServiceBaseSchema>) =>
-    new Date(data.endDate) >= new Date(data.startDate),
-  {
-    message: "End date cannot be earlier than the start date.",
-    path: ["endDate"],
-  },
-);
+export const communityServiceSchema = communityServiceBaseSchema
+  .refine(
+    (data: z.infer<typeof communityServiceBaseSchema>) =>
+      new Date(data.endDate) >= new Date(data.startDate),
+    {
+      message: "End date cannot be earlier than the start date.",
+      path: ["endDate"],
+    },
+  )
+  .superRefine(
+    (
+      data: z.infer<typeof communityServiceBaseSchema>,
+      ctx: z.RefinementCtx,
+    ) => {
+      if (data.category === "other") {
+        if (!data.otherCategory?.trim()) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["otherCategory"],
+            message: "Please specify the category.",
+          });
+        }
+      }
+    },
+  );
 
 export type CommunityServiceFormData = z.infer<typeof communityServiceSchema>;
