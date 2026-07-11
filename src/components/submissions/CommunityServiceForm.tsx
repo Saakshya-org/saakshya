@@ -18,6 +18,7 @@ import FormFooter from "@/components/ui/form/FormFooter";
 export default function CommunityService() {
   const [activeStep, setActiveStep] = useState("activity-details");
   const form = useCommunityServiceForm();
+  const category = form.watch("category");
   const onSubmit = (data: CommunityServiceFormData) => {
     console.log(data);
   };
@@ -113,6 +114,14 @@ export default function CommunityService() {
                 { label: "Other", value: "other" },
               ]}
             />
+            {category === "other" && (
+              <InputField
+                name="otherCategory"
+                label="Specify Category"
+                placeholder="Enter activity category"
+                required
+              />
+            )}
 
             <NumberField label="Hours Claimed" name="hours" required />
 

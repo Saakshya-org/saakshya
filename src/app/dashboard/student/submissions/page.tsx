@@ -11,8 +11,9 @@ import {
 } from "lucide-react";
 import CommunityServiceForm from "@/components/submissions/CommunityServiceForm";
 import GPSelection from "@/components/submissions/GPSelection";
-//import GPForm from "@/components/submissions/GPForm";
+import GPSubmission from "@/components/submissions/gp/GPSubmission";
 import SubmissionModal from "@/components/modal/SubmissionModal";
+import RecentSubmissions from "@/components/submissions/RecentSubmissions";
 
 export default function SubmissionsPage() {
   const [selectedType, setSelectedType] = useState<"cs" | "gp" | null>(null);
@@ -20,6 +21,7 @@ export default function SubmissionsPage() {
     "upskilling" | "technical" | "sports" | null
   >(null);
   const [openCS, setOpenCS] = useState(false);
+  const [openGP, setOpenGP] = useState(false);
   return (
     <div className=" space-y-5">
       {/* Header */}
@@ -116,7 +118,10 @@ export default function SubmissionsPage() {
         {/* GP */}
 
         <button
-          onClick={() => setSelectedType("gp")}
+          onClick={() => {
+            setSelectedType("gp");
+            setGpCategory(null);
+          }}
           className="
             group
             h-[240px]
@@ -190,122 +195,18 @@ export default function SubmissionsPage() {
         </button>
       </div>
 
-      {selectedType === "cs" && (
-        <CommunityServiceForm onClose={() => setSelectedType(null)} />
-      )}
       {selectedType === "gp" && !gpCategory && (
-        <GPSelection onSelect={setGpCategory} />
+        <GPSelection
+          onSelect={(category) => {
+            setGpCategory(category);
+            setOpenGP(true);
+          }}
+        />
       )}
 
-      {selectedType === "gp" && gpCategory && <GPForm category={gpCategory} />}
       {/* Recent Submissions */}
 
-      <div
-        className="
-          rounded-[32px]
-
-          border
-          border-slate-200
-
-          bg-white
-
-          p-8
-        "
-      >
-        <h2 className="text-xl font-bold text-slate-950">Recent Submissions</h2>
-
-        <div className="mt-6 space-y-4">
-          {/* Sample */}
-
-          <div
-            className="
-              flex
-              items-center
-              justify-between
-
-              rounded-2xl
-
-              border
-              border-slate-100
-
-              p-4
-            "
-          >
-            <div>
-              <h3 className="font-semibold">Coursera Machine Learning</h3>
-
-              <p className="text-sm text-slate-500">General Proficiency</p>
-            </div>
-
-            <div
-              className="
-                flex
-                items-center
-                gap-2
-
-                rounded-full
-
-                bg-yellow-50
-
-                px-4
-                py-2
-
-                text-sm
-                font-medium
-
-                text-yellow-700
-              "
-            >
-              <Clock3 size={16} />
-              Pending
-            </div>
-          </div>
-
-          <div
-            className="
-              flex
-              items-center
-              justify-between
-
-              rounded-2xl
-
-              border
-              border-slate-100
-
-              p-4
-            "
-          >
-            <div>
-              <h3 className="font-semibold">NGO Teaching Drive</h3>
-
-              <p className="text-sm text-slate-500">Community Service</p>
-            </div>
-
-            <div
-              className="
-                flex
-                items-center
-                gap-2
-
-                rounded-full
-
-                bg-green-50
-
-                px-4
-                py-2
-
-                text-sm
-                font-medium
-
-                text-green-700
-              "
-            >
-              <CheckCircle2 size={16} />
-              Approved
-            </div>
-          </div>
-        </div>
-      </div>
+      <RecentSubmissions />
       <SubmissionModal
         open={openCS}
         onClose={() => setOpenCS(false)}
@@ -313,6 +214,17 @@ export default function SubmissionsPage() {
         subtitle="Submit community service activities for mentor verification."
       >
         <CommunityServiceForm />
+      </SubmissionModal>
+      <SubmissionModal
+        open={openGP}
+        onClose={() => {
+          setOpenGP(false);
+          setGpCategory(null);
+        }}
+        title="General Proficiency Submission"
+        subtitle="Submit your activity for mentor verification."
+      >
+        <GPSubmission category={gpCategory!} />{" "}
       </SubmissionModal>
     </div>
   );
