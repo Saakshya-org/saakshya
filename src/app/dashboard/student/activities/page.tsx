@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 
 import ActivitiesStats from "@/components/dashboard/student/activities/ActivitiesStats";
 import RegisteredEventsTable from "@/components/dashboard/student/activities/RegisteredEventsTable";
-import SubmissionStatusTable from "@/components/dashboard/student/activities/SubmissionStatusTable";
 import EventHistoryTable from "@/components/dashboard/student/activities/EventHistoryTable";
 
 type HistoryEvent = {
@@ -21,31 +20,19 @@ export default function StudentHistoryPage() {
   const [registeredEvents, setRegisteredEvents] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Temporary until API exists
-  const submissionData: any[] = [];
-
   useEffect(() => {
     async function fetchData() {
       try {
         // HISTORY API
-        const historyRes = await fetch(
-          "/api/student/history",
-          {
-            credentials: "include",
-          }
-        );
+        const historyRes = await fetch("/api/student/history", {
+          credentials: "include",
+        });
 
-        const historyData =
-          await historyRes.json();
+        const historyData = await historyRes.json();
 
         if (historyRes.ok) {
-          setCsHistory(
-            historyData.csHistory || []
-          );
-
-          setGpHistory(
-            historyData.gpHistory || []
-          );
+          setCsHistory(historyData.csHistory || []);
+          setGpHistory(historyData.gpHistory || []);
         }
 
         // REGISTERED EVENTS API
@@ -56,25 +43,20 @@ export default function StudentHistoryPage() {
           }
         );
 
-        const registeredData =
-          await registeredRes.json();
+        const registeredData = await registeredRes.json();
 
         if (registeredRes.ok) {
           const formattedRegistered =
-            registeredData.registerations.map(
-              (r: any) => ({
-                eventId: r.event.id,
-                title: r.event.title,
-                club: "Club", // backend doesn't provide club yet
-                date: r.event.date,
-                type: r.event.type,
-                csHours: r.event.csHours,
-              })
-            );
+            registeredData.registerations.map((r: any) => ({
+              eventId: r.event.id,
+              title: r.event.title,
+              club: "Club", // Replace once backend sends club name
+              date: r.event.date,
+              type: r.event.type,
+              csHours: r.event.csHours,
+            }));
 
-          setRegisteredEvents(
-            formattedRegistered
-          );
+          setRegisteredEvents(formattedRegistered);
         }
       } catch (error) {
         console.error(error);
@@ -112,10 +94,6 @@ export default function StudentHistoryPage() {
 
       <RegisteredEventsTable
         events={registeredEvents}
-      />
-
-      <SubmissionStatusTable
-        submissions={submissionData}
       />
 
       <EventHistoryTable
