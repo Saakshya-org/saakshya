@@ -110,16 +110,16 @@ export default function LoginPage() {
         <div className="absolute right-[15%] bottom-[20%] h-[300px] w-[300px] rounded-full bg-blue-600/15 blur-[120px]" />
       </div>
 
-      <div className="relative z-10 mx-auto grid w-full max-w-6xl overflow-hidden rounded-[36px] border border-slate-200 bg-white shadow-[var(--shadow-elevated)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_20px_60px_rgba(37,99,235,0.12)] lg:grid-cols-2">
+      <div className="relative z-10 mx-auto grid w-full max-w-5xl overflow-hidden rounded-[36px] border border-slate-200 bg-white shadow-[var(--shadow-elevated)] lg:grid-cols-2">
+        {" "}
         {/* Left Side */}
-
         <div className="relative hidden overflow-hidden bg-gradient-to-br from-[#1e40af] via-[#2563eb] to-[#3b82f6] p-8 text-white lg:flex lg:flex-col lg:justify-between">
           <div className="relative z-10 flex h-full flex-col items-center justify-center text-center">
             <Image
               src="/logo.jpeg"
               alt="Saakshya"
-              width={200}
-              height={200}
+              width={150}
+              height={150}
               className="rounded-3xl bg-white p-4 shadow-lg"
             />
 
@@ -127,16 +127,14 @@ export default function LoginPage() {
               Verified Student Activity Platform
             </p>
 
-            <p className="mt-8 max-w-md text-lg leading-8 text-blue-100">
+            <p className="mt-6 max-w-sm text-base leading-8 text-blue-100">
               Track participation, verify achievements, and maintain trusted
               institutional records through a unified university ecosystem.
             </p>
           </div>
         </div>
-
         {/* Right Side */}
-
-        <div className="p-7 sm:p-10">
+        <div className="p-6 sm:p-8">
           <Link
             href="/"
             className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 transition-colors hover:text-[var(--primary)]"
