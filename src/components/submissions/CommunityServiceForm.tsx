@@ -19,8 +19,73 @@ export default function CommunityService() {
   const [activeStep, setActiveStep] = useState("activity-details");
   const form = useCommunityServiceForm();
   const category = form.watch("category");
-  const onSubmit = (data: CommunityServiceFormData) => {
-    console.log(data);
+  
+  const onSubmit = async (data: CommunityServiceFormData) => {
+    try {
+      const formData = new FormData();
+
+      formData.append("activityName", data.activityName);
+      formData.append("organization", data.organization);
+      formData.append("category", data.category);
+      formData.append("hours", String(data.hours));
+      formData.append("location", data.location);
+      formData.append("startDate", data.startDate);
+      formData.append("endDate", data.endDate);
+      formData.append("supervisorName", data.supervisorName);
+      formData.append("description", data.description);
+      formData.append("submissionType", "CS");
+
+      if (data.otherCategory) {
+        formData.append("otherCategory", data.otherCategory);
+      }
+
+      if (data.beneficiaries) {
+        formData.append("beneficiaries", data.beneficiaries);
+      }
+
+      if (data.supervisorEmail) {
+        formData.append("supervisorEmail", data.supervisorEmail);
+      }
+
+      if (data.supervisorPhone) {
+        formData.append("supervisorPhone", data.supervisorPhone);
+      }
+
+      if (data.supervisorDesignation) {
+        formData.append(
+          "supervisorDesignation",
+          data.supervisorDesignation,
+        );
+      }
+
+      data.certificate.forEach((file) => {
+        formData.append("certificate", file);
+      });
+
+      data.geoTaggedPhotos.forEach((file) => {
+        formData.append("geoTaggedPhotos", file);
+      });
+
+      data.activityPhotos.forEach((file) => {
+        formData.append("activityPhotos", file);
+      });
+
+      const response = await fetch("/api/submissions", {
+        method: "POST",
+        body: formData,
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        console.error("Submission failed:", result);
+        return;
+      }
+
+      console.log("Submission successful:", result);
+    } catch (error) {
+      console.error("Submission error:", error);
+    }
   };
 
   useEffect(() => {
