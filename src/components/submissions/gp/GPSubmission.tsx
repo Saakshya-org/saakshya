@@ -59,8 +59,116 @@ export default function GPSubmission({ category }: GPSubmissionProps) {
     : undefined;
 
   const [activeStep, setActiveStep] = useState("activity-details");
-  const onSubmit = (data: GPFormData) => {
-    console.log(data);
+
+  const onSubmit = async (data: GPFormData) => {
+    try {
+      const formData = new FormData();
+
+      formData.append("submissionType", "GP");
+      formData.append("category", category);
+
+      formData.append("activityTitle", data.activityTitle);
+      formData.append("organization", data.organization);
+      formData.append("activityType", data.activityType);
+      formData.append("location", data.location);
+      formData.append("role", data.role);
+      formData.append("startDate", data.startDate);
+      formData.append("endDate", data.endDate);
+      formData.append("description", data.description);
+
+      // Optional / dynamic fields
+      if (data.credentialUrl) {
+        formData.append("credentialUrl", data.credentialUrl);
+      }
+
+      if (data.currentStage) {
+        formData.append("currentStage", data.currentStage);
+      }
+
+      if (data.internshipMode) {
+        formData.append("internshipMode", data.internshipMode);
+      }
+
+      if (data.stipend) {
+        formData.append("stipend", data.stipend);
+      }
+
+      if (data.researchDomain) {
+        formData.append("researchDomain", data.researchDomain);
+      }
+
+      if (data.researchStatus) {
+        formData.append("researchStatus", data.researchStatus);
+      }
+
+      if (data.projectName) {
+        formData.append("projectName", data.projectName);
+      }
+
+      if (data.sportName) {
+        formData.append("sportName", data.sportName);
+      }
+
+      if (data.sportsLevel) {
+        formData.append("sportsLevel", data.sportsLevel);
+      }
+
+      if (data.eventCategory) {
+        formData.append("eventCategory", data.eventCategory);
+      }
+
+      if (data.semester) {
+        formData.append("semester", data.semester);
+      }
+
+      if (data.cgpa) {
+        formData.append("cgpa", data.cgpa);
+      }
+
+      if (data.otherActivityType) {
+        formData.append("otherActivityType", data.otherActivityType);
+      }
+
+      if (data.achievement) {
+        formData.append("achievement", data.achievement);
+      }
+
+      // Certificate
+      data.certificate.forEach((file) => {
+        formData.append("certificate", file);
+      });
+
+      // Supporting documents
+      if (Array.isArray(data.supportingDocuments)) {
+        data.supportingDocuments.forEach((file) => {
+          if (file instanceof File) {
+            formData.append("supportingDocuments", file);
+          }
+        });
+      }
+
+      // Activity photos
+      data.activityPhotos.forEach((file) => {
+        formData.append("activityPhotos", file);
+      });
+
+      // Send to backend
+      const response = await fetch("/api/submissions", {
+        method: "POST",
+        body: formData,
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        console.error("GP submission failed:", result);
+        return;
+      }
+
+      console.log("GP submission successful:", result);
+    } catch (error) {
+      console.error("GP submission error:", error);
+    }
   };
 
   useEffect(() => {

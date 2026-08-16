@@ -28,6 +28,27 @@ enum CertificateStatus {
   REJECTED
 }
 
+// Category of an external submission
+enum SubmissionCategory {
+  CS
+  GP
+}
+
+// GP-specific category
+enum GPSubCategory {
+  UPSKILLING
+  TECHNICAL
+  SPORTS
+}
+
+// Review status of a submission
+enum SubmissionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  NEEDS_REVISION
+}
+
 // ---- MODELS ----
 // Stores all users imported from university records
 model User {
@@ -46,6 +67,14 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  // Mentor assigned to this student
+  mentorId Int?
+
+  mentor User? @relation("MentorStudents", fields: [mentorId], references: [id])
+
+  // Students assigned to this mentor
+  mentees User[] @relation("MentorStudents")
+
   // Events created by this user
   // Used when the user role is CLUB
   events Event[]
@@ -53,6 +82,8 @@ model User {
   // Event registrations belonging to this student
   registrations Registration[]
   certificates  Certificate[]
+
+  submissions Submission[]
 }
 
 // Stores event details created by clubs
@@ -105,6 +136,71 @@ model Registration {
   @@unique([studentId, eventId])
 }
 
+// Stores external CS/GP submissions made by students
+model Submission {
+  id Int @id @default(autoincrement())
+
+  // Student who created the submission
+  studentId Int
+  student   User @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  // Submission category
+  category SubmissionCategory
+
+  // Only used when category is GP
+  gpSubCategory GPSubCategory?
+
+  // Common submission information
+  title       String
+  description String
+
+  // Type-specific form data
+  details Json
+
+  // Uploaded supporting files
+  files SubmissionFile[]
+
+  // Mentor review status
+  status SubmissionStatus @default(PENDING)
+
+  mentorFeedback String?
+
+  submittedAt DateTime  @default(now())
+  reviewedAt  DateTime?
+
+  @@index([studentId])
+  @@index([category])
+  @@index([status])
+}
+
+model SubmissionFile {
+  id Int @id @default(autoincrement())
+
+  // Submission this file belongs to
+  submissionId Int
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  fileType String
+
+  // Path of the file inside Supabase Storage
+  storagePath String
+
+  // Original filename uploaded by the student
+  originalName String
+
+  // File MIME type
+  mimeType String
+
+  // File size in bytes
+  size Int
+
+  uploadedAt DateTime @default(now())
+
+  @@index([submissionId])
+  @@index([fileType])
+}
+
+// Stores external CS/GP submissions made by students
 model Certificate {
   id Int @id @default(autoincrement())
 
