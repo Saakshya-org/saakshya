@@ -1,141 +1,113 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import {
+  CalendarCheck,
+  Clock3,
+  Layers3,
+} from "lucide-react";
 
-export default function ActivitiesStats() {
-  const [totalActivities, setTotalActivities] = useState(0);
-  const [csHours, setCsHours] = useState(0);
-  const [registeredEvents, setRegisteredEvents] = useState(0);
-  const [pendingApprovals] = useState(1); // hardcoded for now
+type ActivitiesStatsProps = {
+  registeredEvents: number;
+  csHours: number;
+  totalActivities: number;
+};
 
-  useEffect(() => {
-    async function fetchStats() {
-      try {
-        const [historyRes, csHoursRes, registeredRes] =
-          await Promise.all([
-            fetch("/api/student/history"),
-            fetch("/api/student/cs-hours"),
-            fetch("/api/events/registered-events"),
-          ]);
-
-        const historyData = await historyRes.json();
-        const csData = await csHoursRes.json();
-        const registeredData =
-          await registeredRes.json();
-
-        const total =
-          (historyData.csHistory?.length || 0) +
-          (historyData.gpHistory?.length || 0);
-
-        setTotalActivities(total);
-
-        setCsHours(csData.totalCS || 0);
-
-        setRegisteredEvents(
-          registeredData.registerations?.length || 0
-        );
-      } catch (error) {
-        console.error(
-          "Failed to fetch activity stats:",
-          error
-        );
-      }
-    }
-
-    fetchStats();
-  }, []);
-
+export default function ActivitiesStats({
+  registeredEvents,
+  csHours,
+  totalActivities,
+}: ActivitiesStatsProps) {
   const scrollToSection = (id: string) => {
-    document
-      .getElementById(id)
-      ?.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
+    document.getElementById(id)?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
   };
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-4 gap-5">
+    <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
 
       {/* REGISTERED EVENTS */}
       <button
-        onClick={() =>
-          scrollToSection("registered-events")
-        }
-        className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm text-left hover:shadow-md hover:-translate-y-1 transition-all duration-200"
+        type="button"
+        onClick={() => scrollToSection("registered-events")}
+        className="group rounded-3xl border border-slate-200 bg-white p-6 text-left shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-md"
       >
-        <p className="text-sm text-slate-500">
-          Registered Events
-        </p>
+        <div className="flex items-start justify-between">
+          <div>
+            <p className="text-sm font-medium text-slate-500">
+              Registered Events
+            </p>
 
-        <h2 className="text-3xl font-bold text-slate-900 mt-2">
-          {registeredEvents}
-        </h2>
+            <h2 className="mt-2 text-3xl font-bold text-slate-900">
+              {registeredEvents}
+            </h2>
+          </div>
 
-        <p className="text-xs text-blue-600 mt-3">
+          <div className="rounded-2xl bg-blue-50 p-3 text-blue-600">
+            <CalendarCheck size={22} strokeWidth={2} />
+          </div>
+        </div>
+
+        <p className="mt-4 text-xs font-medium text-blue-600 transition-colors group-hover:text-blue-700">
           View registered events →
         </p>
       </button>
 
-
-      {/* PENDING APPROVALS */}
+      {/* CS HOURS */}
       <button
-        onClick={() =>
-          scrollToSection("pending-approvals")
-        }
-        className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm text-left hover:shadow-md hover:-translate-y-1 transition-all duration-200"
+        type="button"
+        onClick={() => scrollToSection("activity-history")}
+        className="group rounded-3xl border border-slate-200 bg-white p-6 text-left shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-md"
       >
-        <p className="text-sm text-slate-500">
-          Pending Approvals
-        </p>
+        <div className="flex items-start justify-between">
+          <div>
+            <p className="text-sm font-medium text-slate-500">
+              CS Hours Earned
+            </p>
 
-        <h2 className="text-3xl font-bold text-amber-500 mt-2">
-          {pendingApprovals}
-        </h2>
+            <h2 className="mt-2 text-3xl font-bold text-blue-600">
+              {csHours}
+            </h2>
+          </div>
 
-        <p className="text-xs text-amber-600 mt-3">
-          Review submission status →
+          <div className="rounded-2xl bg-blue-50 p-3 text-blue-600">
+            <Clock3 size={22} strokeWidth={2} />
+          </div>
+        </div>
+
+        <p className="mt-4 text-xs font-medium text-blue-600 transition-colors group-hover:text-blue-700">
+          View activity history →
         </p>
       </button>
 
       {/* TOTAL ACTIVITIES */}
       <button
-        onClick={() =>
-          scrollToSection("activity-history")
-        }
-        className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm text-left hover:shadow-md hover:-translate-y-1 transition-all duration-200"
+        type="button"
+        onClick={() => scrollToSection("activity-history")}
+        className="group rounded-3xl border border-slate-200 bg-white p-6 text-left shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-md"
       >
-        <p className="text-sm text-slate-500">
-          Total Activities
-        </p>
+        <div className="flex items-start justify-between">
+          <div>
+            <p className="text-sm font-medium text-slate-500">
+              Total Activities
+            </p>
 
-        <h2 className="text-3xl font-bold text-slate-900 mt-2">
-          {totalActivities}
-        </h2>
+            <h2 className="mt-2 text-3xl font-bold text-slate-900">
+              {totalActivities}
+            </h2>
+          </div>
 
-        <p className="text-xs text-blue-600 mt-3">
+          <div className="rounded-2xl bg-blue-50 p-3 text-blue-600">
+            <Layers3 size={22} strokeWidth={2} />
+          </div>
+        </div>
+
+        <p className="mt-4 text-xs font-medium text-blue-600 transition-colors group-hover:text-blue-700">
           View event history →
         </p>
       </button>
-{/* CS HOURS */}
-      <button
-        onClick={() =>
-          scrollToSection("activity-history")
-        }
-        className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm text-left hover:shadow-md hover:-translate-y-1 transition-all duration-200"
-      >
-        <p className="text-sm text-slate-500">
-          CS Hours Earned
-        </p>
 
-        <h2 className="text-3xl font-bold text-blue-600 mt-2">
-          {csHours}
-        </h2>
-
-        <p className="text-xs text-blue-600 mt-3">
-          View event history →
-        </p>
-      </button>
     </div>
   );
 }
