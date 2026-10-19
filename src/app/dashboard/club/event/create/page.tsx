@@ -513,40 +513,21 @@ export default function CreateEventPage() {
               ]}
             />
 
-            <div className="space-y-8">
+            {/* Media Uploads */}
+            <div className="mt-6 grid items-start gap-5 md:grid-cols-2 xl:grid-cols-3">
               {/* Event Banner */}
-              <div>
-                <div className="mb-4">
-                  <h3 className="text-sm font-semibold text-slate-800">
-                    Event Banner
-                  </h3>
-
-                  <p className="mt-1 text-xs text-slate-500">
-                    This image will be used as the primary visual for the event.
-                  </p>
-                </div>
-
+              <div className="min-w-0 rounded-2xl border border-slate-200 bg-slate-50/40 p-4 transition-all duration-300 hover:border-blue-200 hover:bg-blue-50/20">
                 <UploadZone
                   name="eventBanner"
                   title="Event Banner"
-                  subtitle="Upload a high-quality banner for your event. Recommended size: 1200 × 600 px."
+                  subtitle="Upload a high-quality banner. Recommended size: 1200 × 600 px."
                   accept="image/png,image/jpeg"
                   required
                 />
               </div>
 
               {/* Event Poster */}
-              <div>
-                <div className="mb-4">
-                  <h3 className="text-sm font-semibold text-slate-800">
-                    Event Poster
-                  </h3>
-
-                  <p className="mt-1 text-xs text-slate-500">
-                    Upload the official poster participants will see.
-                  </p>
-                </div>
-
+              <div className="min-w-0 rounded-2xl border border-slate-200 bg-slate-50/40 p-4 transition-all duration-300 hover:border-blue-200 hover:bg-blue-50/20">
                 <UploadZone
                   name="eventPoster"
                   title="Event Poster"
@@ -556,18 +537,7 @@ export default function CreateEventPage() {
               </div>
 
               {/* Supporting Documents */}
-              <div>
-                <div className="mb-4">
-                  <h3 className="text-sm font-semibold text-slate-800">
-                    Supporting Documents
-                  </h3>
-
-                  <p className="mt-1 text-xs text-slate-500">
-                    Add schedules, brochures, rulebooks or other event
-                    documents.
-                  </p>
-                </div>
-
+              <div className="min-w-0 rounded-2xl border border-slate-200 bg-slate-50/40 p-4 transition-all duration-300 hover:border-blue-200 hover:bg-blue-50/20">
                 <UploadZone
                   name="supportingDocuments"
                   title="Supporting Documents"
@@ -577,44 +547,45 @@ export default function CreateEventPage() {
                   maxFiles={5}
                 />
               </div>
+            </div>
 
-              {/* Verification */}
-              <div
-                className="
-        rounded-2xl
-        border
-        border-blue-100
-        bg-blue-50/50
-        p-5
-      "
-              >
-                <label className="flex cursor-pointer items-start gap-3">
-                  <input
-                    type="checkbox"
-                    {...form.register("detailsVerified")}
-                    className="
-            mt-0.5
-            h-4
-            w-4
-            rounded
-            border-slate-300
-            text-blue-600
-            focus:ring-blue-500
-          "
-                  />
+            {/* Verification */}
+            <div
+              className="
+      mt-6
+      rounded-2xl
+      border
+      border-blue-100
+      bg-blue-50/50
+      p-5
+    "
+            >
+              <label className="flex cursor-pointer items-start gap-3">
+                <input
+                  type="checkbox"
+                  {...form.register("detailsVerified")}
+                  className="
+          mt-0.5
+          h-4
+          w-4
+          rounded
+          border-slate-300
+          text-blue-600
+          focus:ring-blue-500
+        "
+                />
 
-                  <span>
-                    <span className="block text-sm font-medium text-slate-800">
-                      I have verified the event details
-                    </span>
-
-                    <span className="mt-1 block text-xs text-slate-500">
-                      I confirm that the information provided above is accurate
-                      and ready for submission.
-                    </span>
+                <span>
+                  <span className="block text-sm font-medium text-slate-800">
+                    I have verified the event details
                   </span>
-                </label>
-              </div>
+
+                  <span className="mt-1 block text-xs text-slate-500">
+                    I confirm that the information provided above is accurate
+                    and ready for submission.
+                  </span>
+                </span>
+              </label>
             </div>
           </FormSection>
 

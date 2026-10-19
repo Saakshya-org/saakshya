@@ -19,7 +19,7 @@ export default function CommunityService() {
   const [activeStep, setActiveStep] = useState("activity-details");
   const form = useCommunityServiceForm();
   const category = form.watch("category");
-  
+
   const onSubmit = async (data: CommunityServiceFormData) => {
     try {
       const formData = new FormData();
@@ -52,21 +52,18 @@ export default function CommunityService() {
       }
 
       if (data.supervisorDesignation) {
-        formData.append(
-          "supervisorDesignation",
-          data.supervisorDesignation,
-        );
+        formData.append("supervisorDesignation", data.supervisorDesignation);
       }
 
-      data.certificate.forEach((file) => {
+      data.certificate.forEach((file: File) => {
         formData.append("certificate", file);
       });
 
-      data.geoTaggedPhotos.forEach((file) => {
+      data.geoTaggedPhotos.forEach((file: File) => {
         formData.append("geoTaggedPhotos", file);
       });
 
-      data.activityPhotos.forEach((file) => {
+      data.activityPhotos.forEach((file: File) => {
         formData.append("activityPhotos", file);
       });
 

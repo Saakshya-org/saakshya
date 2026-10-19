@@ -23,15 +23,15 @@ export default function SubmissionsPage() {
   const [openCS, setOpenCS] = useState(false);
   const [openGP, setOpenGP] = useState(false);
   return (
-    <div className=" space-y-5">
+    <div className="w-full min-w-0 space-y-5">
       {/* Header */}
 
       <div>
-        <h1 className="text-2xl font-bold text-slate-950">
+        <h1 className="text-xl font-bold text-slate-950 sm:text-2xl">
           External Submissions
         </h1>
 
-        <p className="mt-1 text-slate-600">
+        <p className="mt-1 text-sm leading-6 text-slate-600 sm:text-base">
           Submit external activities, certifications, achievements, community
           service records and supporting documents for institutional review.
         </p>
@@ -39,32 +39,23 @@ export default function SubmissionsPage() {
 
       {/* Submission Types */}
 
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className="grid min-w-0 grid-cols-1 items-stretch gap-4 xl:grid-cols-2">
         {/* CS */}
 
         <button
           onClick={() => setOpenCS(true)}
           className="
-            group
-            h-[240px]
-            rounded-[32px]
-            
-            border
-            border-slate-200
-
-            bg-white
-
-            p-5
-
+            group flex h-full min-h-[240px] min-w-0 flex-col
+            overflow-hidden rounded-2xl sm:rounded-[28px]
+            border border-slate-200
+            bg-white p-4 sm:p-5
             text-left
-
             shadow-sm
-
-            transition-all
-            duration-300
-
-            hover:-translate-y-1
-            hover:shadow-xl
+            transition-all duration-300
+            hover:-translate-y-1 hover:shadow-xl
+            focus-visible:outline-none
+            focus-visible:ring-2 focus-visible:ring-blue-500
+            focus-visible:ring-offset-2
           "
         >
           <div
@@ -94,13 +85,8 @@ export default function SubmissionsPage() {
 
           <div
             className="
-              mt-6
-
-              flex
-              items-center
-              gap-2
-
-              font-medium
+              mt-auto flex items-center gap-2
+              pt-5 font-medium
               text-blue-600
             "
           >
@@ -123,26 +109,17 @@ export default function SubmissionsPage() {
             setGpCategory(null);
           }}
           className="
-            group
-            h-[240px]
-            rounded-[32px]
-
-            border
-            border-slate-200
-
-            bg-white
-
-            p-5
-
+            group flex h-full min-h-[240px] min-w-0 flex-col
+            overflow-hidden rounded-2xl sm:rounded-[28px]
+            border border-slate-200
+            bg-white p-4 sm:p-5
             text-left
-
             shadow-sm
-
-            transition-all
-            duration-300
-
-            hover:-translate-y-1
-            hover:shadow-xl
+            transition-all duration-300
+            hover:-translate-y-1 hover:shadow-xl
+            focus-visible:outline-none
+            focus-visible:ring-2 focus-visible:ring-blue-500
+            focus-visible:ring-offset-2
           "
         >
           <div
@@ -173,13 +150,8 @@ export default function SubmissionsPage() {
 
           <div
             className="
-              mt-6
-
-              flex
-              items-center
-              gap-2
-
-              font-medium
+              mt-auto flex items-center gap-2
+              pt-5 font-medium
               text-violet-600
             "
           >

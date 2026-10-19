@@ -1,11 +1,13 @@
-import PageTransition from "@/components/PageTransition";
-declare module "next/font/google";
 import type { Metadata } from "next";
-import { Inter, Geist } from "next/font/google";
+import { Geist } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
+import PageTransition from "@/components/PageTransition";
 
-const geist = Geist({subsets:['latin'],variable:'--font-sans'});
+const geist = Geist({
+  subsets: ["latin"],
+  variable: "--font-sans",
+});
 
 export const metadata: Metadata = {
   title: "Saakshya",
@@ -18,12 +20,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-  <html lang="en" className={cn("font-sans", geist.variable)}>
-    <body className={geist.variable}>
-      <PageTransition>
-        {children}
-      </PageTransition>
-    </body>
-  </html>
-);
+    <html lang="en" className={cn("font-sans", geist.variable)}>
+      <body className={geist.variable}>
+        <PageTransition>{children}</PageTransition>
+      </body>
+    </html>
+  );
 }

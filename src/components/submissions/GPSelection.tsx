@@ -37,7 +37,7 @@ export default function GPSelection({ onSelect }: GPSelectionProps) {
   ];
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-3">
+    <div className="grid min-w-0 grid-cols-1 items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {categories.map((category) => {
         const Icon = category.icon;
 
@@ -48,27 +48,17 @@ export default function GPSelection({ onSelect }: GPSelectionProps) {
               onSelect(category.value as "upskilling" | "technical" | "sports")
             }
             className="
-              group
-              relative
-              overflow-hidden
-              h-[210px]
-              rounded-[28px]
-
-              border
-              border-slate-200
-
-              bg-white
-
-              p-4
-
+              group relative flex h-full min-h-[210px] min-w-0 flex-col
+              overflow-hidden rounded-2xl sm:rounded-[28px]
+              border border-slate-200
+              bg-white p-4 sm:p-5
               text-left
-
-              transition-all
-              duration-300
-
-              hover:-translate-y-1
-              hover:shadow-xl
-              
+              shadow-sm
+              transition-all duration-300
+              hover:-translate-y-1 hover:shadow-xl
+              focus-visible:outline-none
+              focus-visible:ring-2 focus-visible:ring-blue-500
+              focus-visible:ring-offset-2
             "
           >
             <div
@@ -101,13 +91,8 @@ export default function GPSelection({ onSelect }: GPSelectionProps) {
 
             <div
               className="
-                mt-3
-
-                flex
-                items-center
-                gap-2
-
-                text-blue-600
+                mt-auto flex items-center gap-2
+                pt-4 font-medium text-blue-600
               "
             >
               Continue
