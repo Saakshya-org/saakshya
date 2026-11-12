@@ -94,31 +94,15 @@ export default function DashboardNavbar() {
   };
 
   return (
-    <header
-      className="
-        fixed
-        top-3
-        left-[95px]
-        right-4
-        z-40
-      "
-    >
+    <header className="fixed top-3 left-4 right-4 z-40 lg:left-[95px]">
       <div
         className="
-          h-20
-          rounded-[30px]
-          border
-          border-white/50
-          bg-white/75
-          backdrop-blur-xl
-          shadow-lg
-
-          px-4
-          md:px-8
-
-          flex
-          items-center
-          justify-between
+          flex h-20 items-center justify-between
+          rounded-2xl border border-white/50
+          bg-white/90 px-3 pl-14 shadow-lg backdrop-blur-xl
+          sm:rounded-[30px] sm:px-4 sm:pl-14
+          md:px-8 md:pl-14
+          lg:pl-8
         "
       >
         {/* LEFT */}

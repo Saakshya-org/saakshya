@@ -9,12 +9,15 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen w-full min-w-0 overflow-x-clip bg-slate-50">
       <DashboardSidebar />
 
-      <div className="pl-[95px]">
+      <div className="min-w-0 lg:pl-[95px]">
         <DashboardNavbar />
-        <main className="px-8 pt-28 pb-6">{children}</main>{" "}
+
+        <main className="min-w-0 px-4 pb-6 pt-28 sm:px-6 lg:px-8">
+          {children}
+        </main>
       </div>
     </div>
   );

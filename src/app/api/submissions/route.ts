@@ -8,6 +8,101 @@ import {
 } from "@/lib/validations/submission-schema";
 import { gpSchema } from "@/lib/validations/gp-schema";
 
+
+export const dynamic = "force-dynamic";
+
+// GET: Fetch the logged-in student's submissions.
+export async function GET(request: Request) {
+  try {
+    const user = await getUserFromToken();
+
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    if (user.role !== "STUDENT") {
+      return NextResponse.json(
+        { error: "Only students can view their submissions" },
+        { status: 403 },
+      );
+    }
+
+    const url = new URL(request.url);
+    const limitParam = url.searchParams.get("limit");
+
+    let take: number | undefined;
+
+    if (limitParam !== null) {
+      const parsedLimit = Number(limitParam);
+
+      if (
+        !Number.isInteger(parsedLimit) ||
+        parsedLimit < 1 ||
+        parsedLimit > 100
+      ) {
+        return NextResponse.json(
+          { error: "Limit must be an integer between 1 and 100" },
+          { status: 400 },
+        );
+      }
+
+      take = parsedLimit;
+    }
+
+    const submissions = await prisma.submission.findMany({
+      where: {
+        studentId: user.id,
+      },
+      orderBy: {
+        submittedAt: "desc",
+      },
+      ...(take !== undefined ? { take } : {}),
+      select: {
+        id: true,
+        category: true,
+        gpSubCategory: true,
+        title: true,
+        description: true,
+        details: true,
+        status: true,
+        mentorFeedback: true,
+        submittedAt: true,
+        reviewedAt: true,
+        files: {
+          select: {
+            id: true,
+            fileType: true,
+            originalName: true,
+            mimeType: true,
+            size: true,
+            uploadedAt: true,
+          },
+          orderBy: {
+            uploadedAt: "asc",
+          },
+        },
+      },
+    });
+
+    return NextResponse.json(
+      { submissions },
+      {
+        headers: {
+          "Cache-Control": "private, no-store, max-age=0",
+        },
+      },
+    );
+  } catch (error) {
+    console.error("Error fetching submissions:", error);
+
+    return NextResponse.json(
+      { error: "Failed to fetch submissions" },
+      { status: 500 },
+    );
+  }
+}
+
+
 export async function POST(request: Request) {
     try {
         // 1. Authenticate the student
