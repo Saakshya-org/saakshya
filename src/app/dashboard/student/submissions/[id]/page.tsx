@@ -645,8 +645,6 @@ export default function SubmissionDetailPage() {
       </FormSection>
 
       {/* Uploaded documents */}
-
-      {/* Uploaded documents */}
       <FormSection id="supporting-documents">
         <SectionHeading
           number={isCS ? 4 : 3}
