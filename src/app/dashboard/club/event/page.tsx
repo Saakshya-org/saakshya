@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
-import { useRouter } from "next/navigation";
 
 import EventCard, {
   type EventCardData,
@@ -10,6 +9,9 @@ import EventCard, {
 import EventFilters from "@/components/dashboard/club/EventFilters";
 import EventStats from "@/components/dashboard/club/EventStats";
 import { Button } from "@/components/ui/button";
+import SubmissionModal from "@/components/modal/SubmissionModal";
+
+import CreateEventForm from "@/components/dashboard/club/event/CreateEventForm";
 
 const mockEvents: EventCardData[] = [
   {
@@ -77,8 +79,7 @@ const mockEvents: EventCardData[] = [
 ];
 
 export default function ClubEventsPage() {
-  const router = useRouter();
-
+  const [createEventOpen, setCreateEventOpen] = useState(false); 
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [category, setCategory] = useState("all");
@@ -112,7 +113,7 @@ export default function ClubEventsPage() {
   );
 
   function handleCreateEvent() {
-    router.push("/dashboard/club/event/create");
+    setCreateEventOpen(true);
   }
 
   return (
@@ -177,6 +178,14 @@ export default function ClubEventsPage() {
         count={completedEvents.length}
         events={completedEvents}
       />
+      <SubmissionModal
+        open={createEventOpen}
+        onClose={() => setCreateEventOpen(false)}
+        title="Create New Event"
+        subtitle="Plan, organize and publish your club event."
+      >
+        <CreateEventForm />
+      </SubmissionModal>
     </div>
   );
 }

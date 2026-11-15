@@ -19,6 +19,7 @@ interface DatePickerFieldProps {
   label: string;
   placeholder?: string;
   required?: boolean;
+  disabled?: boolean;
 }
 
 export default function DatePickerField({
@@ -26,13 +27,13 @@ export default function DatePickerField({
   label,
   placeholder = "Select date",
   required = false,
+  disabled = false,
 }: DatePickerFieldProps) {
   const [open, setOpen] = useState(false);
   const form = useFormContext();
+
   return (
     <div className="space-y-1.5">
-      {/* Label */}
-
       <div className="flex items-center gap-2">
         <label className="text-[15px] font-medium text-slate-700">
           {label}
@@ -40,7 +41,6 @@ export default function DatePickerField({
 
         {required && <span className="text-red-500">*</span>}
       </div>
-      {/* Date Picker */}
 
       <Controller
         control={form.control}
@@ -50,15 +50,18 @@ export default function DatePickerField({
 
           return (
             <>
-              <Popover open={open} onOpenChange={setOpen}>
+              <Popover open={disabled ? false : open} onOpenChange={setOpen}>
                 <PopoverTrigger asChild>
                   <button
                     type="button"
+                    disabled={disabled}
                     className={cn(
-                      "flex h-11 w-full items-center justify-between rounded-2xl bg-slate-50 px-4 shadow-sm transition-all duration-300",
-                      fieldState.error
-                        ? "border border-red-500 focus:ring-red-100"
-                        : "border border-slate-200 hover:border-blue-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-100",
+                      "flex h-11 w-full items-center justify-between rounded-2xl px-4 shadow-sm transition-all duration-300",
+                      disabled
+                        ? "cursor-not-allowed border border-slate-200 bg-slate-100 text-slate-400"
+                        : fieldState.error
+                          ? "border border-red-500 bg-slate-50"
+                          : "border border-slate-200 bg-slate-50 hover:border-blue-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-100",
                     )}
                   >
                     <div className="flex items-center gap-3">
