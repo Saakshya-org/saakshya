@@ -13,39 +13,63 @@ export function useCreateEventForm() {
     resolver: zodResolver(createEventSchema),
 
     defaultValues: {
+      // STEP 1: Event Details
       eventName: "",
-      organizerType: "",
-      primaryCategory: "",
-      secondaryCategory: "",
-      organizingClub: "",
-      coHostClub: "",
+      eventCategory: "",
       description: "",
+      collaboratingClub: "",
+
+      // STEP 2: Schedule & Venue
       startDate: "",
       endDate: "",
       startTime: "",
+      oneDayEvent: false,
       endTime: "",
-      eventMode: "",
+      sameTimeAllDates: true,
+      dailyTimings: [],
+      eventMode: "offline",
       venue: "",
       venueDetails: "",
       meetingLink: "",
+
+      // STEP 3: Registration & Eligibility
       registrationRequired: false,
-
       registrationStartDate: "",
-
+      registrationStartTime: "",
       registrationEndDate: "",
-
+      registrationEndTime: "",
+      keepRegistrationOpen: false,
       maximumCapacity: undefined,
+      eligibleYears: [],
+      allUniversityStudents: false,
 
-      approvalRequired: false,
+      // STEP 4: CS Hours
+      csHours: undefined,
+      requestCSHoursChange: false,
+      requestedCSHours: undefined,
+      csHoursChangeReason: "",
+      donationCategories: [],
+      donationQuantities: {
+        food: 0,
+        stationery: 0,
+        clothes: 0,
+        toys: 0,
+        health: 0,
+      },
+      donationCollectionSlots: [],
+      ngoVisitIncluded: false,
+      ngoVisitSlots: [],
 
-      eligibleAudience: [],
+      // Additional Details
+      additionalBenefits: "",
+      eventPoster: [],
+      supportingDocuments: [],
 
-      attendanceRequired: true,
+      studentCoordinatorName: "",
+      studentCoordinatorContact: "",
+      facultyCoordinatorName: "",
+      facultyCoordinatorContact: "",
 
-      certificateAvailable: true,
-      eventBanner: undefined,
-      eventPoster: undefined,
-      supportingDocuments: undefined,
       detailsVerified: false,
     },
 

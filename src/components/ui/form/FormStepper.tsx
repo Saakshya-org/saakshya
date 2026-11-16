@@ -14,10 +14,31 @@ type FormStepperProps = {
 
 export default function FormStepper({ steps, activeStep }: FormStepperProps) {
   const scrollToSection = (id: string) => {
-    document.getElementById(id)?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-    });
+    const section = document.getElementById(id);
+
+    if (!section) return;
+
+    const container = document.querySelector<HTMLElement>(
+      '[data-modal-scroll-container="true"]',
+    );
+
+    if (container) {
+      const top =
+        section.getBoundingClientRect().top -
+        container.getBoundingClientRect().top +
+        container.scrollTop -
+        24;
+
+      container.scrollTo({
+        top,
+        behavior: "smooth",
+      });
+    } else {
+      section.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }
   };
 
   return (

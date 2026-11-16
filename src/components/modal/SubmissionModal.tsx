@@ -19,113 +19,92 @@ export default function SubmissionModal({
   subtitle,
 }: SubmissionModalProps) {
   useEffect(() => {
-    document.body.style.overflow = open ? "hidden" : "auto";
+    if (!open) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+
+    window.addEventListener("keydown", handleEscape);
 
     return () => {
-      document.body.style.overflow = "auto";
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleEscape);
     };
-  }, [open]);
+  }, [open, onClose]);
 
   if (!open) return null;
 
   return (
     <div
-      onClick={onClose}
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
       className="
-        fixed
-        inset-0
-        z-[999]
-
-        flex
-        items-center
-        justify-center
-
-        bg-black/25
-        backdrop-blur-md
-
-        p-6
-
-        animate-in
-        fade-in
-        duration-200
+        fixed inset-0 z-[999]
+        flex items-center justify-center
+        bg-slate-950/40 backdrop-blur-sm
+        p-0 sm:p-4 lg:p-6
       "
     >
       <div
-        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="submission-modal-title"
         className="
-          relative
-
-          h-[88vh]
-          w-full
-          max-w-6xl
-
-          overflow-hidden
-
-          rounded-[36px]
-
-          border
-          border-slate-200
-
-          bg-white
-
-          shadow-[0_30px_80px_rgba(0,0,0,0.18)]
-
-          animate-in
-          zoom-in-95
-          duration-300
+          flex h-[100dvh] w-full flex-col
+          overflow-hidden bg-white shadow-2xl
+          sm:h-[94dvh] sm:max-w-6xl
+          sm:rounded-3xl sm:border sm:border-slate-200
+          animate-in fade-in zoom-in-95 duration-200
         "
       >
         {/* Header */}
-
-        <div
+        <header
           className="
-            sticky
-            top-0
-            z-20
-
-            flex
-            items-center
-            justify-between
-
-            border-b
-            border-slate-200
-
-            bg-white/90
-
-            px-8
-            py-6
-
-            backdrop-blur-xl
+            flex shrink-0 items-center justify-between
+            border-b border-slate-200 bg-white
+            px-5 py-4 sm:px-7 sm:py-5
           "
         >
-          <div>
-            <h2 className="text-2xl font-bold">{title}</h2>
+          <div className="min-w-0">
+            <h2
+              id="submission-modal-title"
+              className="text-lg font-semibold text-slate-900 sm:text-xl"
+            >
+              {title}
+            </h2>
 
-            {subtitle && <p className="mt-1 text-slate-500">{subtitle}</p>}
+            {subtitle && (
+              <p className="mt-1 text-xs text-slate-500 sm:text-sm">
+                {subtitle}
+              </p>
+            )}
           </div>
 
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Close modal"
             className="
-              rounded-xl
-              p-2
-
-              transition
-
-              hover:bg-slate-100
+              ml-3 flex h-10 w-10 shrink-0 items-center justify-center
+              rounded-xl text-slate-500 transition
+              hover:bg-red-50 hover:text-red-600
+              focus-visible:outline-none focus-visible:ring-4
+              focus-visible:ring-blue-100
             "
           >
-            <X />
+            <X size={20} />
           </button>
-        </div>
+        </header>
 
+        {/* Modal Body */}
         <div
-          className="
-    h-[calc(88vh-90px)]
-    overflow-y-auto
-    overflow-x-visible
-    p-8
-  "
+          data-modal-scroll-container="true"
+          className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-8"
         >
           {children}
         </div>
