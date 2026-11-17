@@ -1,91 +1,115 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Plus } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Plus, Loader2, CalendarDays } from "lucide-react";
 
 import EventCard, {
   type EventCardData,
+  type EventStatus,
 } from "@/components/dashboard/club/EventCard";
+
 import EventFilters from "@/components/dashboard/club/EventFilters";
 import EventStats from "@/components/dashboard/club/EventStats";
 import { Button } from "@/components/ui/button";
 import SubmissionModal from "@/components/modal/SubmissionModal";
-
 import CreateEventForm from "@/components/dashboard/club/event/CreateEventForm";
 
-const mockEvents: EventCardData[] = [
-  {
-    id: 1,
-    title: "AI Workshop 2026",
-    category: "Technical",
-    date: "25 Jul 2026",
-    time: "10:00 AM",
-    location: "Seminar Hall, Block A",
-    registrations: 120,
-    status: "upcoming",
-  },
-  {
-    id: 2,
-    title: "Community Outreach Drive",
-    category: "Community Service",
-    date: "02 Aug 2026",
-    time: "09:00 AM",
-    location: "Rampur Village, Gurgaon",
-    registrations: 45,
-    status: "upcoming",
-  },
-  {
-    id: 3,
-    title: "Independence Day Celebration",
-    category: "Cultural",
-    date: "15 Aug 2026",
-    time: "04:00 PM",
-    location: "University Amphitheatre",
-    registrations: 300,
-    status: "upcoming",
-  },
-  {
-    id: 4,
-    title: "Cleanliness Drive",
-    category: "Community Service",
-    date: "",
-    time: "",
-    location: "",
-    registrations: 0,
-    status: "draft",
-    lastEdited: "Last edited 2 hours ago",
-  },
-  {
-    id: 5,
-    title: "Web Development Bootcamp",
-    category: "Technical",
-    date: "",
-    time: "",
-    location: "",
-    registrations: 0,
-    status: "draft",
-    lastEdited: "Last edited yesterday",
-  },
-  {
-    id: 6,
-    title: "Data Science Seminar",
-    category: "Technical",
-    date: "10 Jun 2026",
-    time: "11:00 AM",
-    location: "Seminar Hall, Block B",
-    registrations: 200,
-    status: "completed",
-  },
-];
+type ApiEvent = {
+  id: number;
+  title: string;
+  description: string;
+  location: string;
+  date: string;
+  type: "CS" | "GP";
+  registrations?: {
+    length: number;
+  };
+  _count?: {
+    registrations: number;
+  };
+};
 
 export default function ClubEventsPage() {
-  const [createEventOpen, setCreateEventOpen] = useState(false); 
+  const router = useRouter();
+
+  const [events, setEvents] = useState<EventCardData[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const [createEventOpen, setCreateEventOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [category, setCategory] = useState("all");
 
+  useEffect(() => {
+    async function fetchEvents() {
+      try {
+        setLoading(true);
+
+        const response = await fetch("/api/events", {
+          credentials: "include",
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || "Unable to fetch events.");
+        }
+
+        const mappedEvents: EventCardData[] = (data.events as ApiEvent[]).map(
+          (event) => {
+            const eventDate = new Date(event.date);
+            const today = new Date();
+
+            today.setHours(0, 0, 0, 0);
+
+            const normalizedEventDate = new Date(eventDate);
+            normalizedEventDate.setHours(0, 0, 0, 0);
+
+            // Current database stores a single event date,
+            // so ongoing status cannot yet be determined reliably.
+            const eventStatus: EventStatus =
+              normalizedEventDate >= today ? "upcoming" : "completed";
+
+            return {
+              id: event.id,
+              title: event.title,
+              description: event.description,
+              category:
+                event.type === "CS"
+                  ? "Community Service"
+                  : "General Participation",
+              date: eventDate.toLocaleDateString("en-IN", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric",
+              }),
+              time: eventDate.toLocaleTimeString("en-IN", {
+                hour: "2-digit",
+                minute: "2-digit",
+              }),
+              location: event.location,
+              registrations: event._count?.registrations ?? 0,
+              status: eventStatus,
+            };
+          },
+        );
+
+        setEvents(mappedEvents);
+        setError("");
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Something went wrong.");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchEvents();
+  }, []);
+
   const filteredEvents = useMemo(() => {
-    return mockEvents.filter((event) => {
+    return events.filter((event) => {
       const matchesSearch =
         event.title.toLowerCase().includes(search.toLowerCase()) ||
         event.category.toLowerCase().includes(search.toLowerCase());
@@ -98,86 +122,121 @@ export default function ClubEventsPage() {
 
       return matchesSearch && matchesStatus && matchesCategory;
     });
-  }, [search, status, category]);
+  }, [events, search, status, category]);
 
-  const upcomingEvents = filteredEvents.filter(
-    (event) => event.status === "upcoming",
-  );
+  const totalEvents = events.length;
 
-  const draftEvents = filteredEvents.filter(
-    (event) => event.status === "draft",
-  );
+  const upcomingEvents = events.filter((event) => event.status === "upcoming");
 
-  const completedEvents = filteredEvents.filter(
+  const ongoingEvents = events.filter((event) => event.status === "ongoing");
+
+  const completedEvents = events.filter(
     (event) => event.status === "completed",
   );
 
-  function handleCreateEvent() {
-    setCreateEventOpen(true);
+  function handleView(event: EventCardData) {
+    router.push(`/dashboard/club/event/${event.id}`);
+  }
+
+  function handleAttendance(event: EventCardData) {
+    router.push(`/dashboard/club/attendance?eventId=${event.id}`);
+  }
+
+  function handleUpload(event: EventCardData) {
+    router.push(`/dashboard/club/post-event?eventId=${event.id}`);
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1400px] space-y-8">
-      {/* Header */}
-      <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mx-auto w-full max-w-[1500px] space-y-7">
+      {/* HEADER */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight text-slate-900">
-            Events
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+            All Events
           </h1>
 
           <p className="mt-2 text-sm text-slate-500">
-            Create, manage and track all your club events from one place.
+            Create, manage and track all your club events in one place.
           </p>
         </div>
 
         <Button
-          onClick={handleCreateEvent}
-          size="lg"
-          className="
-            h-11
-            rounded-xl
-            bg-[var(--gradient-primary)]
-            px-5
-            text-black
-            shadow-sm
-            hover:opacity-95
-          "
+          onClick={() => setCreateEventOpen(true)}
+          className="h-11 rounded-xl bg-blue-600 px-5 text-white shadow-sm hover:bg-blue-700"
         >
           <Plus size={18} />
-          Create Event
+          Create New Event
         </Button>
       </div>
 
-      {/* Statistics */}
-      <EventStats total={18} upcoming={5} drafts={2} completed={11} />
+      {/* STATISTICS */}
+      <EventStats
+        total={totalEvents}
+        upcoming={upcomingEvents.length}
+        drafts={ongoingEvents.length}
+        completed={completedEvents.length}
+      />
 
-      {/* Filters */}
+      {/* FILTERS */}
       <EventFilters
         onSearchChange={setSearch}
         onStatusChange={setStatus}
         onCategoryChange={setCategory}
       />
 
-      {/* Upcoming */}
-      <EventSection
-        title="Upcoming Events"
-        count={upcomingEvents.length}
-        events={upcomingEvents}
-      />
+      {/* EVENT GRID */}
+      {loading ? (
+        <div className="flex min-h-[300px] items-center justify-center">
+          <div className="flex items-center gap-3 text-sm text-slate-500">
+            <Loader2 className="animate-spin text-blue-600" size={22} />
+            Loading your events...
+          </div>
+        </div>
+      ) : error ? (
+        <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
+          <p className="font-medium text-red-700">{error}</p>
+          <p className="mt-2 text-sm text-red-500">
+            Please refresh the page and try again.
+          </p>
+        </div>
+      ) : filteredEvents.length > 0 ? (
+        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+          {filteredEvents.map((event) => (
+            <EventCard
+              key={event.id}
+              event={event}
+              onView={handleView}
+              onAttendance={handleAttendance}
+              onUpload={handleUpload}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="flex min-h-[320px] flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-white px-6 text-center">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
+            <CalendarDays size={27} />
+          </div>
 
-      {/* Drafts */}
-      <EventSection
-        title="Draft Events"
-        count={draftEvents.length}
-        events={draftEvents}
-      />
+          <h3 className="mt-4 text-lg font-semibold text-slate-900">
+            No events found
+          </h3>
 
-      {/* Completed */}
-      <EventSection
-        title="Past Events"
-        count={completedEvents.length}
-        events={completedEvents}
-      />
+          <p className="mt-2 max-w-sm text-sm text-slate-500">
+            No events match your current search or filters. Try changing your
+            filters or create a new event.
+          </p>
+
+          <Button
+            onClick={() => setCreateEventOpen(true)}
+            className="mt-5 rounded-xl bg-blue-600 text-white hover:bg-blue-700"
+          >
+            <Plus size={17} />
+            Create Event
+          </Button>
+        </div>
+      )}
+
+      {/* CREATE EVENT MODAL */}
       <SubmissionModal
         open={createEventOpen}
         onClose={() => setCreateEventOpen(false)}
@@ -187,63 +246,5 @@ export default function ClubEventsPage() {
         <CreateEventForm />
       </SubmissionModal>
     </div>
-  );
-}
-
-interface EventSectionProps {
-  title: string;
-  count: number;
-  events: EventCardData[];
-}
-
-function EventSection({ title, count, events }: EventSectionProps) {
-  return (
-    <section className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-slate-900">
-          {title} <span className="font-normal text-slate-400">({count})</span>
-        </h2>
-
-        {count > 0 && (
-          <button
-            type="button"
-            className="
-              text-sm
-              font-medium
-              text-blue-600
-              transition-colors
-              hover:text-blue-700
-            "
-          >
-            View all →
-          </button>
-        )}
-      </div>
-
-      {events.length > 0 ? (
-        <div className="grid gap-4 xl:grid-cols-2">
-          {events.map((event) => (
-            <EventCard key={event.id} event={event} variant={event.status} />
-          ))}
-        </div>
-      ) : (
-        <div
-          className="
-            rounded-2xl
-            border
-            border-dashed
-            border-slate-200
-            bg-white
-            px-6
-            py-10
-            text-center
-          "
-        >
-          <p className="text-sm text-slate-400">
-            No {title.toLowerCase()} found.
-          </p>
-        </div>
-      )}
-    </section>
   );
 }
