@@ -1,24 +1,23 @@
+
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+
 import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
-  Clock3,
-  MapPin,
+  Loader2,
+  RefreshCw,
+  Sparkles,
 } from "lucide-react";
 
-type Event = {
-  id: number;
-  title: string;
-  description: string;
-  location: string;
-  date: string;
-  endDate?: string | null;
-  csHours: number | null;
-  type: "CS" | "GP";
-  createdAt: string;
+import EventPreviewCard, {
+  EventPreviewData,
+} from "@/components/dashboard/shared/EventPreviewCard";
+
+type Event = EventPreviewData & {
+  createdAt?: string;
 };
 
 type EventSegment = {
@@ -29,14 +28,25 @@ type EventSegment = {
 };
 
 const WEEKDAYS = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
+  "Sun",
+  "Mon",
+  "Tue",
+  "Wed",
+  "Thu",
+  "Fri",
+  "Sat",
 ];
+
+function parseDate(value: string) {
+  const dateOnly = value.slice(0, 10);
+
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dateOnly)) {
+    const [year, month, day] = dateOnly.split("-").map(Number);
+    return new Date(year, month - 1, day);
+  }
+
+  return new Date(value);
+}
 
 function startOfDay(date: Date) {
   return new Date(
@@ -47,111 +57,206 @@ function startOfDay(date: Date) {
 }
 
 function getEventStart(event: Event) {
-  return startOfDay(new Date(event.date));
+  return startOfDay(parseDate(event.date));
 }
 
 function getEventEnd(event: Event) {
   return startOfDay(
-    new Date(event.endDate || event.date)
+    parseDate(event.endDate || event.date)
   );
 }
 
-function formatDate(date: string) {
-  return new Date(date).toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+function isSameDay(a: Date, b: Date) {
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  );
+}
+
+function getEventColor(type: Event["type"]) {
+  return type === "CS"
+    ? {
+        strip:
+          "border-blue-200/90 bg-gradient-to-r from-blue-50 to-sky-100/90 hover:from-blue-100 hover:to-sky-100",
+        text: "text-blue-950",
+        dot: "bg-blue-600",
+        badge: "bg-blue-200/90 text-blue-800",
+        selected: "ring-2 ring-blue-300 shadow-blue-100",
+      }
+    : {
+        strip:
+          "border-violet-200/90 bg-gradient-to-r from-violet-50 to-purple-100/90 hover:from-violet-100 hover:to-purple-100",
+        text: "text-violet-950",
+        dot: "bg-violet-600",
+        badge: "bg-violet-200/90 text-violet-800",
+        selected: "ring-2 ring-violet-300 shadow-violet-100",
+      };
 }
 
 export default function StudentEventsPage() {
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
   const [registeringId, setRegisteringId] =
     useState<number | null>(null);
 
   const [selectedEvent, setSelectedEvent] =
     useState<Event | null>(null);
 
-  const [currentMonth, setCurrentMonth] = useState(
-    new Date(2026, 6, 1)
-  );
+  const [currentMonth, setCurrentMonth] = useState(() => {
+    const today = new Date();
 
-  useEffect(() => {
-    async function fetchEvents() {
-      try {
-        const res = await fetch("/api/events", {
-          credentials: "include",
-        });
-
-        const data = await res.json();
-
-        if (res.ok) {
-          setEvents(
-            Array.isArray(data.events)
-              ? data.events
-              : []
-          );
-        } else {
-          setError(
-            data.error || "Failed to fetch events"
-          );
-        }
-      } catch {
-        setError("Failed to fetch events");
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    fetchEvents();
-  }, []);
-
-  async function handleRegister(eventId: number) {
-    setRegisteringId(eventId);
-
-    try {
-      const res = await fetch(
-        "/api/events/register",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          credentials: "include",
-          body: JSON.stringify({ eventId }),
-        }
-      );
-
-      const data = await res.json();
-
-      if (res.ok) {
-        alert("Registered successfully!");
-      } else {
-        alert(
-          data.error || "Error registering"
-        );
-      }
-    } catch {
-      alert("Error registering for event");
-    } finally {
-      setRegisteringId(null);
-    }
-  }
+    return new Date(
+      today.getFullYear(),
+      today.getMonth(),
+      1
+    );
+  });
 
   const year = currentMonth.getFullYear();
   const month = currentMonth.getMonth();
 
   const monthName = currentMonth.toLocaleDateString(
-    "en-US",
+    "en-IN",
     {
       month: "long",
       year: "numeric",
     }
   );
 
-  /* ================= CALENDAR WEEKS ================= */
+  // --------------------------------------------------
+  // FETCH EVENTS
+  // --------------------------------------------------
+
+  const fetchEvents = useCallback(
+    async (showRefresh = false) => {
+      if (showRefresh) {
+        setRefreshing(true);
+      } else {
+        setLoading(true);
+      }
+
+      setError("");
+
+      try {
+        const res = await fetch("/api/events", {
+          method: "GET",
+          credentials: "include",
+          cache: "no-store",
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(
+            data.error || "Failed to fetch events."
+          );
+        }
+
+        const fetchedEvents: Event[] = Array.isArray(
+          data.events
+        )
+          ? data.events
+          : [];
+
+        setEvents(fetchedEvents);
+
+        setSelectedEvent((previous: Event | null) => {
+          if (!previous) return null;
+
+          return (
+            fetchedEvents.find(
+              (event) => event.id === previous.id
+            ) || null
+          );
+        });
+      } catch (err) {
+        console.error("Calendar fetch error:", err);
+
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Unable to load events."
+        );
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    fetchEvents();
+  }, [fetchEvents]);
+
+  // --------------------------------------------------
+  // REGISTER FOR EVENT
+  // --------------------------------------------------
+
+  async function handleRegister(eventId: number) {
+    if (registeringId !== null) return;
+
+    setRegisteringId(eventId);
+    setNotice("");
+    setError("");
+
+    try {
+      const res = await fetch("/api/events/register", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify({ eventId }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        const message =
+          data.error ||
+          data.message ||
+          "Unable to register for this event.";
+
+        if (
+          message.toLowerCase().includes("already registered")
+        ) {
+          setNotice(
+            "You're already registered for this event!"
+          );
+          return;
+        }
+
+        throw new Error(message);
+      }
+
+      setNotice(
+        data.message ||
+          "Successfully registered for the event."
+      );
+
+      await fetchEvents(true);
+    } catch (err) {
+      console.error("Registration error:", err);
+
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Registration failed. Please try again."
+      );
+    } finally {
+      setRegisteringId(null);
+    }
+  }
+
+  // --------------------------------------------------
+  // CALENDAR WEEKS
+  // --------------------------------------------------
 
   const weeks = useMemo(() => {
     const firstDay = new Date(
@@ -167,40 +272,32 @@ export default function StudentEventsPage() {
     ).getDate();
 
     const totalCells =
-      Math.ceil(
-        (firstDay + daysInMonth) / 7
-      ) * 7;
+      Math.ceil((firstDay + daysInMonth) / 7) * 7;
 
     const cells: Date[] = [];
 
     for (let i = 0; i < totalCells; i++) {
-      const dayOffset = i - firstDay;
-
       cells.push(
         new Date(
           year,
           month,
-          dayOffset + 1
+          i - firstDay + 1
         )
       );
     }
 
     const result: Date[][] = [];
 
-    for (
-      let i = 0;
-      i < cells.length;
-      i += 7
-    ) {
-      result.push(
-        cells.slice(i, i + 7)
-      );
+    for (let i = 0; i < cells.length; i += 7) {
+      result.push(cells.slice(i, i + 7));
     }
 
     return result;
   }, [year, month]);
 
-  /* ================= VISIBLE EVENTS ================= */
+  // --------------------------------------------------
+  // EVENTS VISIBLE IN CURRENT MONTH
+  // --------------------------------------------------
 
   const visibleEvents = useMemo(() => {
     const monthStart = startOfDay(
@@ -212,116 +309,103 @@ export default function StudentEventsPage() {
     );
 
     return events.filter((event) => {
+      if (!event.date) return false;
+
       const start = getEventStart(event);
       const end = getEventEnd(event);
 
+      if (
+        Number.isNaN(start.getTime()) ||
+        Number.isNaN(end.getTime())
+      ) {
+        return false;
+      }
+
       return (
-        end.getTime() >=
-          monthStart.getTime() &&
-        start.getTime() <=
-          monthEnd.getTime()
+        end.getTime() >= monthStart.getTime() &&
+        start.getTime() <= monthEnd.getTime()
       );
     });
   }, [events, year, month]);
 
-  /* ================= EVENT STRIPS ================= */
+  // --------------------------------------------------
+  // MULTI-DAY EVENT SEGMENTS
+  // --------------------------------------------------
 
   const weekSegments = useMemo(() => {
     return weeks.map((week) => {
-      const weekStart = startOfDay(
-        week[0]
-      );
+      const weekStart = startOfDay(week[0]);
+      const weekEnd = startOfDay(week[6]);
 
-      const weekEnd = startOfDay(
-        week[6]
-      );
-
-      const overlappingEvents =
-        visibleEvents.filter((event) => {
-          const eventStart =
-            getEventStart(event);
-
-          const eventEnd =
-            getEventEnd(event);
+      const overlappingEvents = visibleEvents.filter(
+        (event) => {
+          const eventStart = getEventStart(event);
+          const eventEnd = getEventEnd(event);
 
           return (
-            eventEnd.getTime() >=
-              weekStart.getTime() &&
-            eventStart.getTime() <=
-              weekEnd.getTime()
+            eventEnd.getTime() >= weekStart.getTime() &&
+            eventStart.getTime() <= weekEnd.getTime()
           );
-        });
-
-      const segments: EventSegment[] =
-        [];
-
-      overlappingEvents.forEach(
-        (event) => {
-          const eventStart =
-            getEventStart(event);
-
-          const eventEnd =
-            getEventEnd(event);
-
-          const segmentStart =
-            eventStart.getTime() <
-            weekStart.getTime()
-              ? weekStart
-              : eventStart;
-
-          const segmentEnd =
-            eventEnd.getTime() >
-            weekEnd.getTime()
-              ? weekEnd
-              : eventEnd;
-
-          const startColumn =
-            Math.round(
-              (segmentStart.getTime() -
-                weekStart.getTime()) /
-                (1000 * 60 * 60 * 24)
-            ) + 1;
-
-          const endColumn =
-            Math.round(
-              (segmentEnd.getTime() -
-                weekStart.getTime()) /
-                (1000 * 60 * 60 * 24)
-            ) + 1;
-
-          segments.push({
-            event,
-            startColumn,
-            endColumn,
-            lane: 0,
-          });
         }
       );
 
-      const lanes: EventSegment[][] =
-        [];
+      const segments: EventSegment[] = [];
+
+      overlappingEvents.forEach((event) => {
+        const eventStart = getEventStart(event);
+        const eventEnd = getEventEnd(event);
+
+        const segmentStart =
+          eventStart.getTime() < weekStart.getTime()
+            ? weekStart
+            : eventStart;
+
+        const segmentEnd =
+          eventEnd.getTime() > weekEnd.getTime()
+            ? weekEnd
+            : eventEnd;
+
+        const startColumn =
+          Math.round(
+            (segmentStart.getTime() -
+              weekStart.getTime()) /
+              86400000
+          ) + 1;
+
+        const endColumn =
+          Math.round(
+            (segmentEnd.getTime() -
+              weekStart.getTime()) /
+              86400000
+          ) + 1;
+
+        segments.push({
+          event,
+          startColumn,
+          endColumn,
+          lane: 0,
+        });
+      });
+
+      // Assign non-overlapping events to separate lanes.
+
+      const lanes: EventSegment[][] = [];
 
       segments.forEach((segment) => {
         let lane = 0;
 
         while (true) {
-          const laneEvents =
-            lanes[lane] || [];
+          const laneEvents = lanes[lane] || [];
 
-          const overlaps =
-            laneEvents.some(
-              (existing) =>
-                !(
-                  segment.endColumn <
-                    existing.startColumn ||
-                  segment.startColumn >
-                    existing.endColumn
-                )
-            );
+          const overlaps = laneEvents.some(
+            (existing) =>
+              !(
+                segment.endColumn < existing.startColumn ||
+                segment.startColumn > existing.endColumn
+              )
+          );
 
-          if (!overlaps) {
-            break;
-          }
+          if (!overlaps) break;
 
           lane++;
         }
@@ -338,19 +422,34 @@ export default function StudentEventsPage() {
       return {
         week,
         segments,
-        laneCount: Math.max(
-          lanes.length,
-          1
+        hiddenSegments: segments.filter(
+          (segment) => segment.lane >= 2
         ),
       };
     });
   }, [weeks, visibleEvents]);
 
-  function previousMonth() {
+  // --------------------------------------------------
+  // MONTH NAVIGATION
+  // --------------------------------------------------
+
+  function changeMonth(direction: number) {
+    setCurrentMonth(
+      new Date(year, month + direction, 1)
+    );
+
+    setSelectedEvent(null);
+    setNotice("");
+    setError("");
+  }
+
+  function goToToday() {
+    const today = new Date();
+
     setCurrentMonth(
       new Date(
-        year,
-        month - 1,
+        today.getFullYear(),
+        today.getMonth(),
         1
       )
     );
@@ -358,579 +457,407 @@ export default function StudentEventsPage() {
     setSelectedEvent(null);
   }
 
-  function nextMonth() {
-    setCurrentMonth(
-      new Date(
-        year,
-        month + 1,
-        1
-      )
-    );
-
-    setSelectedEvent(null);
-  }
+  // --------------------------------------------------
+  // LOADING STATE
+  // --------------------------------------------------
 
   if (loading) {
     return (
-      <div className="flex min-h-[300px] items-center justify-center text-sm text-slate-500">
-        Loading events...
+      <div className="flex min-h-[400px] items-center justify-center">
+        <div className="flex items-center gap-3 text-sm text-slate-500">
+          <Loader2 className="h-5 w-5 animate-spin text-blue-600" />
+          Loading calendar...
+        </div>
       </div>
     );
   }
 
-  if (error) {
-    return (
-      <div className="p-6 text-center text-sm text-red-500">
-        {error}
-      </div>
-    );
-  }
+  // --------------------------------------------------
+  // MAIN CALENDAR
+  // --------------------------------------------------
 
   return (
-    <div className="space-y-5 p-6">
+    <div className="w-full space-y-3 p-3 lg:p-4">
 
-      {/* ================= PAGE HEADER ================= */}
+      {/* Notifications */}
 
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          Explore Events
-        </h1>
+      {(error || notice) && (
+        <div
+          className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-xs shadow-sm ${
+            error
+              ? "border-red-200 bg-red-50 text-red-700"
+              : "border-green-200 bg-green-50 text-green-700"
+          }`}
+        >
+          <span>{error || notice}</span>
 
-        <p className="mt-1 text-sm text-slate-500">
-          Discover and participate in upcoming activities
-        </p>
-      </div>
+          <button
+            type="button"
+            onClick={() => {
+              setError("");
+              setNotice("");
+            }}
+            className="shrink-0 font-semibold underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
-      {/* ================= MAIN CARD ================= */}
+      {/* Main calendar container */}
 
-      <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[var(--shadow-soft)]">
+      <div className="overflow-hidden rounded-2xl border border-blue-100/80 bg-white shadow-[0_14px_38px_rgba(30,64,175,0.08)]">
 
-        {/* ================= HEADER ================= */}
+        {/* Month navigation */}
 
-        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-5">
+        <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
 
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center gap-2.5">
 
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-50">
-              <CalendarDays className="h-5 w-5 text-blue-600" />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50">
+              <CalendarDays className="h-4 w-4 text-blue-600" />
             </div>
 
-            <div>
-              <h2 className="text-lg font-bold text-slate-900">
-                Events Calendar
-              </h2>
+            <div className="min-w-0">
+              <h1 className="truncate text-base font-bold text-slate-900">
+                {monthName}
+              </h1>
 
-              <p className="mt-0.5 text-xs text-slate-500">
-                View, explore and register for activities
+              <p className="text-[10px] text-slate-400">
+                {visibleEvents.length} events this month
               </p>
             </div>
 
           </div>
 
-          {/* Month Navigation */}
-
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
 
             <button
               type="button"
-              onClick={previousMonth}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-500 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600"
+              onClick={goToToday}
+              className="hidden rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-semibold text-slate-600 transition hover:bg-slate-50 sm:block"
+            >
+              Today
+            </button>
+
+            <button
+              type="button"
+              onClick={() => changeMonth(-1)}
+              aria-label="Previous month"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-blue-50 hover:text-blue-600"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
 
-            <div className="min-w-[160px] rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-center">
-              <span className="text-sm font-bold text-slate-800">
-                {monthName}
-              </span>
-            </div>
+            <button
+              type="button"
+              onClick={() => changeMonth(1)}
+              aria-label="Next month"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-blue-50 hover:text-blue-600"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
 
             <button
               type="button"
-              onClick={nextMonth}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-500 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600"
+              onClick={() => fetchEvents(true)}
+              disabled={refreshing}
+              aria-label="Refresh events"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-50 disabled:opacity-50"
             >
-              <ChevronRight className="h-4 w-4" />
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${
+                  refreshing ? "animate-spin" : ""
+                }`}
+              />
             </button>
 
           </div>
         </div>
 
-        {/* ================= LEGEND ================= */}
+        {/* Event legend */}
 
-        <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/50 px-6 py-3">
+        <div className="flex flex-wrap items-center gap-2.5 border-b border-blue-100/70 bg-gradient-to-r from-blue-50/80 via-white to-violet-50/70 px-4 py-2">
 
-          <div className="flex items-center gap-3">
-
-            <span className="text-xs font-semibold text-slate-500">
-              Event Type
+          <div className="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white/90 px-2.5 py-1 shadow-sm">
+            <span className="h-2 w-2 rounded-full bg-blue-500 shadow-[0_0_0_3px_rgba(59,130,246,0.12)]" />
+            <span className="text-[10px] font-semibold text-blue-800">
+              Community Service
             </span>
-
-            <div className="flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-blue-500" />
-              <span className="text-[10px] font-bold text-blue-700">
-                Community Service
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2 rounded-full border border-violet-200 bg-violet-50 px-3 py-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-violet-500" />
-              <span className="text-[10px] font-bold text-violet-700">
-                General Proficiency
-              </span>
-            </div>
-
           </div>
 
-          <span className="text-[10px] text-slate-400">
-            Hover an event to view details
+          <div className="inline-flex items-center gap-2 rounded-full border border-violet-100 bg-white/90 px-2.5 py-1 shadow-sm">
+            <span className="h-2 w-2 rounded-full bg-violet-500 shadow-[0_0_0_3px_rgba(139,92,246,0.12)]" />
+            <span className="text-[10px] font-semibold text-violet-800">
+              General Proficiency
+            </span>
+          </div>
+
+          <span className="ml-auto hidden items-center gap-1 text-[9px] text-slate-400 sm:flex">
+            <Sparkles className="h-3 w-3 text-blue-400" />
+            Select an event to view details
           </span>
 
         </div>
 
-        {/* ================= CALENDAR + PREVIEW ================= */}
+        {/* Calendar and preview */}
 
-        <div className="grid grid-cols-[minmax(0,1fr)_300px]">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_292px] lg:items-start">
 
-          {/* ================= CALENDAR ================= */}
+          {/* Calendar */}
 
-          <div className="min-w-0 border-r border-slate-200">
+          <div className="min-w-0 self-start border-b border-blue-100/70 bg-gradient-to-br from-slate-50/70 via-white to-blue-50/30 lg:border-b-0 lg:border-r">
 
-            {/* Weekdays */}
+            {/* Weekday headers */}
 
-            <div className="grid grid-cols-7 border-b border-slate-200 bg-white">
+            <div className="grid grid-cols-7 border-b border-slate-200/80 bg-slate-100/70">
 
-              {WEEKDAYS.map(
-                (day, index) => (
-                  <div
-                    key={day}
-                    className="border-r border-slate-100 px-2 py-3 text-center last:border-r-0"
-                  >
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500">
-                      {day.slice(0, 3)}
-                    </span>
-                  </div>
-                )
-              )}
+              {WEEKDAYS.map((day, index) => (
+                <div
+                  key={day + index}
+                  className={`flex h-7 items-center justify-center border-r border-slate-200/70 last:border-r-0 ${
+                    index === 0 || index === 6
+                      ? "bg-blue-50/50"
+                      : ""
+                  }`}
+                >
+                  <span className="text-[9px] font-bold uppercase tracking-[0.13em] text-slate-500 sm:text-[10px]">
+                    {day}
+                  </span>
+                </div>
+              ))}
 
             </div>
 
-            {/* Weeks */}
+            {/* Calendar weeks - fixed row heights */}
 
-            <div>
+            <div
+              className="grid"
+              style={{
+                gridTemplateRows: `repeat(${weeks.length}, 68px)`,
+              }}
+            >
 
               {weekSegments.map(
                 (
                   {
                     week,
                     segments,
-                    laneCount,
+                    hiddenSegments,
                   },
                   weekIndex
-                ) => {
+                ) => (
+                  <div
+                    key={`week-${weekIndex}`}
+                    className="relative grid h-[68px] grid-cols-7 border-b border-slate-200/80 last:border-b-0"
+                  >
 
-                  const rowHeight =
-                    Math.max(
-                      145,
-                      82 +
-                        laneCount * 40
-                    );
+                    {/* Date cells */}
 
-                  return (
-                    <div
-                      key={`week-${weekIndex}`}
-                      className="relative grid grid-cols-7 border-b border-slate-200 last:border-b-0"
-                      style={{
-                        minHeight: `${rowHeight}px`,
-                      }}
-                    >
+                    {week.map((date, dayIndex) => {
+                      const isCurrentMonth =
+                        date.getMonth() === month;
 
-                      {/* Day cells */}
+                      const today = new Date();
 
-                      {week.map(
-                        (
-                          date,
-                          dayIndex
-                        ) => {
+                      const isToday =
+                        isSameDay(date, today);
 
-                          const isCurrentMonth =
-                            date.getMonth() ===
-                            month;
+                      const isSelectedEventDay =
+                        selectedEvent &&
+                        startOfDay(date).getTime() >=
+                          getEventStart(selectedEvent).getTime() &&
+                        startOfDay(date).getTime() <=
+                          getEventEnd(selectedEvent).getTime();
 
-                          const today =
-                            new Date();
+                      return (
+                        <div
+                          key={dayIndex}
+                          className={`group relative h-[68px] min-w-0 border-r border-slate-200/70 last:border-r-0 transition-colors ${
+                            !isCurrentMonth
+                              ? "bg-slate-50/90"
+                              : isSelectedEventDay
+                              ? "bg-blue-50/70"
+                              : "bg-white"
+                          } hover:bg-blue-50/50`}
+                        >
 
-                          const isToday =
-                            date.getFullYear() ===
-                              today.getFullYear() &&
-                            date.getMonth() ===
-                              today.getMonth() &&
-                            date.getDate() ===
-                              today.getDate();
+                          <div className="flex justify-center pt-1.5">
+                            <span
+                              className={`relative flex h-[23px] min-w-[23px] items-center justify-center rounded-full text-[10px] font-semibold transition-all duration-200 ${
+                                isToday
+                                  ? "bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-md shadow-blue-200 ring-2 ring-blue-100"
+                                  : isSelectedEventDay
+                                  ? "bg-blue-100 text-blue-700 ring-1 ring-blue-200"
+                                  : isCurrentMonth
+                                  ? "text-slate-700 group-hover:bg-blue-100 group-hover:text-blue-700"
+                                  : "text-slate-300"
+                              }`}
+                            >
+                              {date.getDate()}
+                            </span>
+                          </div>
+
+                        </div>
+                      );
+                    })}
+
+                    {/* Event strips */}
+
+                    <div className="pointer-events-none absolute inset-x-0 top-[28px]">
+
+                      {segments
+                        .filter((segment) => segment.lane < 2)
+                        .map((segment) => {
+                          const event = segment.event;
+
+                          const colors = getEventColor(
+                            event.type
+                          );
+
+                          const isSelected =
+                            selectedEvent?.id === event.id;
 
                           return (
                             <div
-                              key={dayIndex}
-                              className={`border-r border-slate-100 last:border-r-0 ${
-                                isCurrentMonth
-                                  ? "bg-white"
-                                  : "bg-slate-50/60"
-                              }`}
+                              key={`${event.id}-${weekIndex}`}
+                              className="pointer-events-auto absolute"
+                              style={{
+                                left: `calc(${
+                                  ((segment.startColumn - 1) * 100) / 7
+                                }% + 2px)`,
+
+                                width: `calc(${
+                                  ((segment.endColumn -
+                                    segment.startColumn +
+                                    1) *
+                                    100) /
+                                  7
+                                }% - 4px)`,
+
+                                top: `${segment.lane * 18}px`,
+                              }}
                             >
 
-                              <div className="p-3">
+                              <button
+                                type="button"
+                                onMouseEnter={() =>
+                                  setSelectedEvent(event)
+                                }
+                                onFocus={() =>
+                                  setSelectedEvent(event)
+                                }
+                                onClick={() =>
+                                  setSelectedEvent(event)
+                                }
+                                aria-label={`View ${event.title}`}
+                                className={`flex h-[17px] w-full min-w-0 items-center gap-1 rounded-md border px-1 text-left shadow-[0_1px_3px_rgba(15,23,42,0.08)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 sm:px-1.5 ${
+                                  colors.strip
+                                } ${
+                                  isSelected
+                                    ? colors.selected
+                                    : ""
+                                }`}
+                              >
 
                                 <span
-                                  className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold ${
-                                    isToday
-                                      ? "bg-blue-600 text-white shadow-sm"
-                                      : isCurrentMonth
-                                      ? "text-slate-700"
-                                      : "text-slate-300"
-                                  }`}
+                                  className={`h-3 w-1 shrink-0 rounded-full ${colors.dot}`}
+                                />
+
+                                <span
+                                  className={`min-w-0 flex-1 truncate text-[8px] font-bold tracking-tight sm:text-[9px] ${colors.text}`}
                                 >
-                                  {date.getDate()}
+                                  {event.title}
                                 </span>
 
-                              </div>
+                                <span
+                                  className={`hidden shrink-0 rounded px-1 py-0.5 text-[7px] font-extrabold tracking-wide sm:block ${colors.badge}`}
+                                >
+                                  {event.type}
+                                </span>
+
+                              </button>
 
                             </div>
                           );
-                        }
-                      )}
+                        })}
 
-                      {/* Event strips */}
+                      {/* Additional events indicator */}
 
-                      <div className="pointer-events-none absolute inset-x-0 top-[45px]">
-
-                        {segments.map(
-                          (segment) => {
-
-                            const event =
-                              segment.event;
-
-                            const isCS =
-                              event.type ===
-                              "CS";
-
-                            return (
-                              <div
-                                key={`${event.id}-${weekIndex}`}
-                                className="pointer-events-auto absolute"
-                                style={{
-                                  left: `calc(${((segment.startColumn - 1) * 100) / 7}% + 5px)`,
-
-                                  width: `calc(${((segment.endColumn - segment.startColumn + 1) * 100) / 7}% - 10px)`,
-
-                                  top: `${
-                                    segment.lane *
-                                    40
-                                  }px`,
-                                }}
-                              >
-
-                                <button
-                                  type="button"
-                                  onMouseEnter={() =>
-                                    setSelectedEvent(
-                                      event
-                                    )
-                                  }
-                                  onFocus={() =>
-                                    setSelectedEvent(
-                                      event
-                                    )
-                                  }
-                                  className={`group flex min-h-[34px] w-full items-center gap-2 rounded-xl border px-3 py-1.5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${
-                                    isCS
-                                      ? "border-blue-200 bg-blue-50/95 hover:border-blue-300 hover:bg-blue-100"
-                                      : "border-violet-200 bg-violet-50/95 hover:border-violet-300 hover:bg-violet-100"
-                                  }`}
-                                >
-
-                                  <span
-                                    className={`h-5 w-1 shrink-0 rounded-full ${
-                                      isCS
-                                        ? "bg-blue-500"
-                                        : "bg-violet-500"
-                                    }`}
-                                  />
-
-                                  <span
-                                    className={`min-w-0 flex-1 truncate text-[10px] font-bold ${
-                                      isCS
-                                        ? "text-blue-900"
-                                        : "text-violet-900"
-                                    }`}
-                                  >
-                                    {event.title}
-                                  </span>
-
-                                  <span
-                                    className={`shrink-0 rounded-full px-2 py-0.5 text-[8px] font-bold ${
-                                      isCS
-                                        ? "bg-blue-200 text-blue-700"
-                                        : "bg-violet-200 text-violet-700"
-                                    }`}
-                                  >
-                                    {event.type}
-                                  </span>
-
-                                </button>
-
-                              </div>
-                            );
+                      {hiddenSegments.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSelectedEvent(
+                              hiddenSegments[0].event
+                            )
                           }
-                        )}
-
-                      </div>
-
-                    </div>
-                  );
-                }
-              )}
-
-            </div>
-          </div>
-
-          {/* ================= EVENT PREVIEW PANEL ================= */}
-
-          <div className="bg-slate-50/70 p-4">
-
-            <div className="sticky top-4">
-
-              {!selectedEvent ? (
-                <div className="flex min-h-[300px] flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-white px-6 text-center">
-
-                  <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-slate-100">
-                    <CalendarDays className="h-5 w-5 text-slate-400" />
-                  </div>
-
-                  <p className="text-sm font-semibold text-slate-700">
-                    Event Preview
-                  </p>
-
-                  <p className="mt-1 max-w-[190px] text-[11px] leading-relaxed text-slate-400">
-                    Hover over any event on the calendar to see its details here.
-                  </p>
-
-                </div>
-              ) : (
-
-                <div
-                  key={selectedEvent.id}
-                  className={`overflow-hidden rounded-2xl border bg-white shadow-sm transition-all duration-300 ${
-                    selectedEvent.type ===
-                    "CS"
-                      ? "border-blue-200"
-                      : "border-violet-200"
-                  }`}
-                >
-
-                  {/* Preview Header */}
-
-                  <div
-                    className={`relative px-4 pb-4 pt-4 ${
-                      selectedEvent.type ===
-                      "CS"
-                        ? "bg-blue-50"
-                        : "bg-violet-50"
-                    }`}
-                  >
-
-                    <div
-                      className={`absolute bottom-0 left-4 top-4 w-1 rounded-full ${
-                        selectedEvent.type ===
-                        "CS"
-                          ? "bg-blue-500"
-                          : "bg-violet-500"
-                      }`}
-                    />
-
-                    <div className="pl-3">
-
-                      <div className="mb-2 flex items-center justify-between gap-2">
-
-                        <span
-                          className={`rounded-full px-2.5 py-1 text-[9px] font-bold ${
-                            selectedEvent.type ===
-                            "CS"
-                              ? "bg-blue-200 text-blue-700"
-                              : "bg-violet-200 text-violet-700"
-                          }`}
+                          className="pointer-events-auto absolute right-1 top-[39px] rounded-md border border-slate-200 bg-white/95 px-1.5 py-0.5 text-[8px] font-bold text-slate-500 shadow-sm transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
                         >
-                          {selectedEvent.type ===
-                          "CS"
-                            ? "COMMUNITY SERVICE"
-                            : "GENERAL PROFICIENCY"}
-                        </span>
-
-                      </div>
-
-                      <h3 className="text-base font-bold leading-snug text-slate-900">
-                        {selectedEvent.title}
-                      </h3>
-
-                    </div>
-                  </div>
-
-                  {/* Preview Body */}
-
-                  <div className="p-4">
-
-                    {selectedEvent.description && (
-                      <p className="mb-4 text-xs leading-relaxed text-slate-600">
-                        {
-                          selectedEvent.description
-                        }
-                      </p>
-                    )}
-
-                    <div className="space-y-2.5">
-
-                      <div className="flex items-start gap-2.5">
-
-                        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100">
-                          <MapPin className="h-3.5 w-3.5 text-slate-500" />
-                        </div>
-
-                        <div>
-                          <p className="text-[9px] font-medium uppercase tracking-wide text-slate-400">
-                            Location
-                          </p>
-
-                          <p className="mt-0.5 text-xs font-medium text-slate-700">
-                            {selectedEvent.location ||
-                              "Location not specified"}
-                          </p>
-                        </div>
-
-                      </div>
-
-                      <div className="flex items-start gap-2.5">
-
-                        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100">
-                          <Clock3 className="h-3.5 w-3.5 text-slate-500" />
-                        </div>
-
-                        <div>
-                          <p className="text-[9px] font-medium uppercase tracking-wide text-slate-400">
-                            Date
-                          </p>
-
-                          <p className="mt-0.5 text-xs font-medium text-slate-700">
-                            {formatDate(
-                              selectedEvent.date
-                            )}
-
-                            {selectedEvent.endDate &&
-                              selectedEvent.endDate !==
-                                selectedEvent.date && (
-                                <>
-                                  {" "}
-                                  to{" "}
-                                  {formatDate(
-                                    selectedEvent.endDate
-                                  )}
-                                </>
-                              )}
-                          </p>
-                        </div>
-
-                      </div>
-
-                      {selectedEvent.csHours !==
-                        null && (
-                        <div className="flex items-center justify-between rounded-xl bg-blue-50 px-3 py-2.5">
-
-                          <span className="text-[10px] font-semibold text-blue-700">
-                            Community Service Hours
-                          </span>
-
-                          <span className="text-sm font-bold text-blue-700">
-                            +
-                            {
-                              selectedEvent.csHours
-                            }
-                          </span>
-
-                        </div>
+                          +{hiddenSegments.length} more
+                        </button>
                       )}
 
                     </div>
 
-                    {/* Register */}
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleRegister(
-                          selectedEvent.id
-                        )
-                      }
-                      disabled={
-                        registeringId ===
-                        selectedEvent.id
-                      }
-                      className={`mt-4 w-full rounded-xl py-2.5 text-xs font-bold text-white shadow-sm transition disabled:opacity-50 ${
-                        selectedEvent.type ===
-                        "CS"
-                          ? "bg-blue-600 hover:bg-blue-700"
-                          : "bg-violet-600 hover:bg-violet-700"
-                      }`}
-                    >
-                      {registeringId ===
-                      selectedEvent.id
-                        ? "Registering..."
-                        : "Register for Event"}
-                    </button>
-
                   </div>
-
-                </div>
+                )
               )}
 
             </div>
+
           </div>
+
+          {/* Reusable event preview */}
+
+          <aside
+            className="min-w-0 overflow-hidden bg-gradient-to-br from-blue-50/80 via-white to-violet-50/50 p-3 lg:min-h-0"
+            style={{
+              height: undefined,
+            }}
+          >
+
+            <div className="min-h-0 lg:h-full">
+
+              <EventPreviewCard
+                event={selectedEvent}
+                registeringId={registeringId}
+                onRegister={handleRegister}
+              />
+
+            </div>
+
+          </aside>
+
         </div>
 
-        {/* ================= FOOTER ================= */}
+        {/* Footer */}
 
-        <div className="flex items-center justify-between border-t border-slate-100 bg-white px-6 py-3">
+        <div className="flex items-center justify-between gap-2 border-t border-blue-100/70 bg-gradient-to-r from-white via-slate-50 to-blue-50/50 px-4 py-2">
 
-          <p className="text-[10px] text-slate-400">
-            Hover over an event to preview its details
+          <p className="text-[9px] font-medium text-slate-400">
+            {visibleEvents.length === 0
+              ? "No events scheduled this month"
+              : "Explore activities happening this month"}
           </p>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
 
-            <div className="flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5">
-              <span className="h-2 w-2 rounded-full bg-blue-500" />
+            <span className="flex items-center gap-1 text-[9px] font-semibold text-blue-700">
+              <span className="h-1.5 w-1.5 rounded-full bg-blue-500" />
+              CS
+            </span>
 
-              <span className="text-[9px] font-semibold text-blue-700">
-                CS
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2 rounded-full border border-violet-200 bg-violet-50 px-3 py-1.5">
-              <span className="h-2 w-2 rounded-full bg-violet-500" />
-
-              <span className="text-[9px] font-semibold text-violet-700">
-                GP
-              </span>
-            </div>
+            <span className="flex items-center gap-1 text-[9px] font-semibold text-violet-700">
+              <span className="h-1.5 w-1.5 rounded-full bg-violet-500" />
+              GP
+            </span>
 
           </div>
 
         </div>
 
       </div>
-
-      {events.length === 0 && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-          No events available at the moment.
-        </div>
-      )}
 
     </div>
   );
