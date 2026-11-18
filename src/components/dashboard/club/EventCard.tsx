@@ -10,7 +10,7 @@ import {
   QrCode,
   UploadCloud,
   RotateCw,
-  CalendarCheck,
+  ArrowLeft,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -32,9 +32,9 @@ export interface EventCardData {
 
 interface EventCardProps {
   event: EventCardData;
-  onView?: (event: EventCardData) => void;
-  onAttendance?: (event: EventCardData) => void;
-  onUpload?: (event: EventCardData) => void;
+  onView: (event: EventCardData) => void;
+  onAttendance: (event: EventCardData) => void;
+  onUpload: (event: EventCardData) => void;
 }
 
 const statusStyles: Record<EventStatus, string> = {
@@ -59,72 +59,67 @@ export default function EventCard({
 }: EventCardProps) {
   const [flipped, setFlipped] = useState(false);
 
-  const canTakeAttendance =
-    event.status === "ongoing" || event.status === "upcoming";
-
+  const canTakeAttendance = event.status === "ongoing";
   const canUploadDocuments = event.status === "completed";
 
   return (
-    <div
-      className="group relative h-[430px] w-full [perspective:1200px]"
-      onMouseEnter={() => setFlipped(true)}
-      onMouseLeave={() => setFlipped(false)}
+    <article
+      className="group relative h-[420px] w-full [perspective:1200px] sm:h-[430px]"
+      onMouseEnter={(e) => {
+        if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+          setFlipped(true);
+        }
+      }}
+      onMouseLeave={(e) => {
+        if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+          setFlipped(false);
+        }
+      }}
     >
       <div
         className={`
-          relative h-full w-full
-          rounded-[24px]
-          transition-transform
-          duration-700
+          relative h-full w-full rounded-[22px]
+          transition-transform duration-700 ease-in-out
+          motion-reduce:transition-none
           [transform-style:preserve-3d]
           ${flipped ? "[transform:rotateY(180deg)]" : ""}
         `}
       >
-        {/* FRONT — EVENT POSTER */}
-        <div
-          className="
-            absolute inset-0
-            overflow-hidden
-            rounded-[24px]
-            border border-slate-200
-            bg-white
-            shadow-[var(--shadow-soft)]
-            [backface-visibility:hidden]
-          "
-        >
-          <div className="relative h-[275px] overflow-hidden bg-gradient-to-br from-blue-100 via-slate-100 to-blue-200">
+        {/* FRONT */}
+        <div className="absolute inset-0 flex flex-col overflow-hidden rounded-[22px] border border-slate-200 bg-white shadow-[var(--shadow-soft)] [backface-visibility:hidden]">
+          {/* Poster */}
+          <div className="relative h-[255px] shrink-0 overflow-hidden bg-gradient-to-br from-blue-100 via-slate-100 to-blue-200 sm:h-[270px]">
             {event.image ? (
               <img
                 src={event.image}
                 alt={`${event.title} poster`}
-                className="h-full w-full object-cover"
+                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
               />
             ) : (
               <div className="flex h-full flex-col items-center justify-center px-6 text-center">
-                <CalendarDays size={46} className="text-blue-500" />
-                <p className="mt-4 text-xs font-semibold uppercase tracking-[0.2em] text-blue-600">
+                <CalendarDays size={42} className="text-blue-500" />
+
+                <p className="mt-4 text-[10px] font-semibold uppercase tracking-[0.22em] text-blue-600">
                   Saakshya Events
                 </p>
-                <h3 className="mt-3 text-2xl font-bold text-slate-900">
+
+                <h3 className="mt-3 line-clamp-2 text-xl font-bold text-slate-900 sm:text-2xl">
                   {event.title}
                 </h3>
+
                 <p className="mt-2 text-sm text-slate-600">{event.category}</p>
               </div>
             )}
 
             <span
-              className={`
-                absolute right-4 top-4
-                rounded-full px-3 py-1.5
-                text-xs font-semibold
-                ${statusStyles[event.status]}
-              `}
+              className={`absolute right-4 top-4 rounded-full px-3 py-1.5 text-xs font-semibold shadow-sm ${statusStyles[event.status]}`}
             >
               {statusLabels[event.status]}
             </span>
           </div>
 
-          <div className="space-y-3 p-5">
+          {/* Front details */}
+          <div className="flex flex-1 flex-col justify-between space-y-3 p-4 sm:p-5">
             <div>
               <p className="text-xs font-medium text-blue-600">
                 {event.category}
@@ -136,11 +131,11 @@ export default function EventCard({
             </div>
 
             <div className="flex items-center gap-2 text-sm text-slate-500">
-              <CalendarDays size={16} className="text-blue-500" />
+              <CalendarDays size={16} className="shrink-0 text-blue-500" />
               <span>{event.date || "Date not scheduled"}</span>
             </div>
 
-            <div className="flex items-center justify-between text-sm text-slate-500">
+            <div className="flex items-center justify-between gap-3 text-sm text-slate-500">
               <div className="flex min-w-0 items-center gap-2">
                 <MapPin size={16} className="shrink-0 text-blue-500" />
                 <span className="truncate">
@@ -154,57 +149,41 @@ export default function EventCard({
               </div>
             </div>
 
-            <div className="flex items-center justify-center gap-2 border-t border-slate-100 pt-3 text-xs font-medium text-blue-600">
+            <button
+              type="button"
+              onClick={() => setFlipped(true)}
+              className="flex w-full items-center justify-center gap-2 border-t border-slate-100 pt-3 text-xs font-semibold text-blue-600 transition hover:text-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              aria-label={`Show actions for ${event.title}`}
+            >
               <RotateCw size={14} />
-              Hover to explore
-            </div>
+              View event actions
+            </button>
           </div>
-
-          {/* Touch-device flip control */}
-          <button
-            type="button"
-            aria-label="Show event actions"
-            onClick={() => setFlipped(true)}
-            className="absolute inset-0 z-10 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-          />
         </div>
 
-        {/* BACK — EVENT DETAILS AND ACTIONS */}
+        {/* BACK */}
         <div
-          className="
-            absolute inset-0
-            flex flex-col
-            rounded-[24px]
-            border border-blue-100
-            bg-gradient-to-br from-white via-blue-50 to-blue-100
-            p-6
-            shadow-[var(--shadow-elevated)]
-            [backface-visibility:hidden]
-            [transform:rotateY(180deg)]
-          "
+          aria-hidden={!flipped}
+          className="absolute inset-0 flex flex-col rounded-[22px] border border-blue-100 bg-gradient-to-br from-white via-blue-50 to-blue-100 p-5 shadow-[var(--shadow-elevated)] [backface-visibility:hidden] [transform:rotateY(180deg)] sm:p-6"
         >
-          <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start justify-between gap-2">
             <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-700">
               {event.category}
             </span>
 
             <span
-              className={`
-                rounded-full px-3 py-1
-                text-xs font-semibold
-                ${statusStyles[event.status]}
-              `}
+              className={`rounded-full px-3 py-1 text-xs font-semibold ${statusStyles[event.status]}`}
             >
               {statusLabels[event.status]}
             </span>
           </div>
 
-          <h3 className="mt-5 text-xl font-bold leading-snug text-slate-900">
+          <h3 className="mt-5 line-clamp-2 text-xl font-bold leading-snug text-slate-900">
             {event.title}
           </h3>
 
           {event.description && (
-            <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-slate-600">
+            <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-slate-600">
               {event.description}
             </p>
           )}
@@ -212,30 +191,31 @@ export default function EventCard({
           <div className="mt-5 space-y-3 text-sm text-slate-600">
             <div className="flex items-center gap-3">
               <CalendarDays size={17} className="shrink-0 text-blue-600" />
-              {event.date || "Date not scheduled"}
+              <span>{event.date || "Date not scheduled"}</span>
             </div>
 
             <div className="flex items-center gap-3">
               <Clock3 size={17} className="shrink-0 text-blue-600" />
-              {event.time || "Time not specified"}
+              <span>{event.time || "Time not specified"}</span>
             </div>
 
             <div className="flex items-center gap-3">
               <MapPin size={17} className="shrink-0 text-blue-600" />
-              <span className="line-clamp-1">
+              <span className="truncate">
                 {event.location || "Venue not specified"}
               </span>
             </div>
 
             <div className="flex items-center gap-3">
               <Users size={17} className="shrink-0 text-blue-600" />
-              {event.registrations} Registered Participants
+              <span>{event.registrations} Registered Participants</span>
             </div>
           </div>
 
           <div className="mt-auto space-y-2.5 pt-5">
             <Button
-              onClick={() => onView?.(event)}
+              type="button"
+              onClick={() => onView(event)}
               className="h-10 w-full rounded-xl bg-blue-700 text-white hover:bg-blue-800"
             >
               <Eye size={16} />
@@ -243,20 +223,32 @@ export default function EventCard({
             </Button>
 
             <Button
+              type="button"
               variant="outline"
               disabled={!canTakeAttendance}
-              onClick={() => onAttendance?.(event)}
-              className="h-10 w-full rounded-xl border-blue-200 bg-white text-blue-700 hover:bg-blue-50 disabled:opacity-40"
+              onClick={() => onAttendance(event)}
+              className="h-10 w-full rounded-xl border-blue-200 bg-white text-blue-700 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-40"
+              title={
+                canTakeAttendance
+                  ? "Open QR attendance"
+                  : "Attendance becomes available when the event is ongoing"
+              }
             >
               <QrCode size={16} />
               Take Attendance
             </Button>
 
             <Button
+              type="button"
               variant="outline"
               disabled={!canUploadDocuments}
-              onClick={() => onUpload?.(event)}
-              className="h-10 w-full rounded-xl border-blue-200 bg-white text-blue-700 hover:bg-blue-50 disabled:opacity-40"
+              onClick={() => onUpload(event)}
+              className="h-10 w-full rounded-xl border-blue-200 bg-white text-blue-700 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-40"
+              title={
+                canUploadDocuments
+                  ? "Upload post-event documents"
+                  : "Available after the event is completed"
+              }
             >
               <UploadCloud size={16} />
               Upload Documents
@@ -266,12 +258,13 @@ export default function EventCard({
           <button
             type="button"
             onClick={() => setFlipped(false)}
-            className="mt-3 text-center text-xs font-medium text-slate-500 hover:text-blue-600"
+            className="mt-3 flex items-center justify-center gap-1.5 text-xs font-medium text-slate-500 transition hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           >
-            Flip back to poster
+            <ArrowLeft size={13} />
+            Back to poster
           </button>
         </div>
       </div>
-    </div>
+    </article>
   );
 }

@@ -6,10 +6,12 @@ import { Plus, Loader2, CalendarDays } from "lucide-react";
 
 import EventCard, {
   type EventCardData,
-  type EventStatus,
 } from "@/components/dashboard/club/EventCard";
 
-import EventFilters from "@/components/dashboard/club/EventFilters";
+import EventFilters, {
+  type EventStatusFilter,
+} from "@/components/dashboard/club/EventFilters";
+
 import EventStats from "@/components/dashboard/club/EventStats";
 import { Button } from "@/components/ui/button";
 import SubmissionModal from "@/components/modal/SubmissionModal";
@@ -22,9 +24,6 @@ type ApiEvent = {
   location: string;
   date: string;
   type: "CS" | "GP";
-  registrations?: {
-    length: number;
-  };
   _count?: {
     registrations: number;
   };
@@ -39,9 +38,9 @@ export default function ClubEventsPage() {
 
   const [createEventOpen, setCreateEventOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("all");
-  const [category, setCategory] = useState("all");
+  const [status, setStatus] = useState<EventStatusFilter>("all");
 
+  // FETCH EVENTS
   useEffect(() => {
     async function fetchEvents() {
       try {
@@ -57,44 +56,44 @@ export default function ClubEventsPage() {
           throw new Error(data.error || "Unable to fetch events.");
         }
 
-        const mappedEvents: EventCardData[] = (data.events as ApiEvent[]).map(
-          (event) => {
-            const eventDate = new Date(event.date);
-            const today = new Date();
+        const apiEvents: ApiEvent[] = Array.isArray(data.events)
+          ? data.events
+          : [];
 
-            today.setHours(0, 0, 0, 0);
+        const mappedEvents: EventCardData[] = apiEvents.map((event) => {
+          const eventDate = new Date(event.date);
+          const today = new Date();
 
-            const normalizedEventDate = new Date(eventDate);
-            normalizedEventDate.setHours(0, 0, 0, 0);
+          today.setHours(0, 0, 0, 0);
 
-            // Current database stores a single event date,
-            // so ongoing status cannot yet be determined reliably.
-            const eventStatus: EventStatus =
-              normalizedEventDate >= today ? "upcoming" : "completed";
+          const normalizedEventDate = new Date(eventDate);
+          normalizedEventDate.setHours(0, 0, 0, 0);
 
-            return {
-              id: event.id,
-              title: event.title,
-              description: event.description,
-              category:
-                event.type === "CS"
-                  ? "Community Service"
-                  : "General Participation",
-              date: eventDate.toLocaleDateString("en-IN", {
-                day: "2-digit",
-                month: "short",
-                year: "numeric",
-              }),
-              time: eventDate.toLocaleTimeString("en-IN", {
-                hour: "2-digit",
-                minute: "2-digit",
-              }),
-              location: event.location,
-              registrations: event._count?.registrations ?? 0,
-              status: eventStatus,
-            };
-          },
-        );
+          // The current database stores only one event date.
+          // Therefore, ongoing status cannot yet be determined reliably.
+          const eventStatus =
+            normalizedEventDate >= today ? "upcoming" : "completed";
+
+          return {
+            id: event.id,
+            title: event.title,
+            description: event.description,
+            category:
+              event.type === "CS" ? "Community Service" : "General Proficiency",
+            date: eventDate.toLocaleDateString("en-IN", {
+              day: "2-digit",
+              month: "short",
+              year: "numeric",
+            }),
+            time: eventDate.toLocaleTimeString("en-IN", {
+              hour: "2-digit",
+              minute: "2-digit",
+            }),
+            location: event.location,
+            registrations: event._count?.registrations ?? 0,
+            status: eventStatus,
+          };
+        });
 
         setEvents(mappedEvents);
         setError("");
@@ -108,22 +107,7 @@ export default function ClubEventsPage() {
     fetchEvents();
   }, []);
 
-  const filteredEvents = useMemo(() => {
-    return events.filter((event) => {
-      const matchesSearch =
-        event.title.toLowerCase().includes(search.toLowerCase()) ||
-        event.category.toLowerCase().includes(search.toLowerCase());
-
-      const matchesStatus = status === "all" || event.status === status;
-
-      const matchesCategory =
-        category === "all" ||
-        event.category.toLowerCase().replaceAll(" ", "-") === category;
-
-      return matchesSearch && matchesStatus && matchesCategory;
-    });
-  }, [events, search, status, category]);
-
+  // EVENT COUNTS
   const totalEvents = events.length;
 
   const upcomingEvents = events.filter((event) => event.status === "upcoming");
@@ -134,6 +118,23 @@ export default function ClubEventsPage() {
     (event) => event.status === "completed",
   );
 
+  // SEARCH + STATUS FILTERING
+  const filteredEvents = useMemo(() => {
+    const searchTerm = search.trim().toLowerCase();
+
+    return events.filter((event) => {
+      const matchesSearch =
+        event.title.toLowerCase().includes(searchTerm) ||
+        event.category.toLowerCase().includes(searchTerm) ||
+        event.location.toLowerCase().includes(searchTerm);
+
+      const matchesStatus = status === "all" || event.status === status;
+
+      return matchesSearch && matchesStatus;
+    });
+  }, [events, search, status]);
+
+  // EVENT ACTIONS
   function handleView(event: EventCardData) {
     router.push(`/dashboard/club/event/${event.id}`);
   }
@@ -173,15 +174,21 @@ export default function ClubEventsPage() {
       <EventStats
         total={totalEvents}
         upcoming={upcomingEvents.length}
-        drafts={ongoingEvents.length}
+        ongoing={ongoingEvents.length}
         completed={completedEvents.length}
       />
 
-      {/* FILTERS */}
+      {/* STATUS TABS + SEARCH */}
       <EventFilters
-        onSearchChange={setSearch}
+        activeStatus={status}
         onStatusChange={setStatus}
-        onCategoryChange={setCategory}
+        onSearchChange={setSearch}
+        counts={{
+          all: totalEvents,
+          upcoming: upcomingEvents.length,
+          ongoing: ongoingEvents.length,
+          completed: completedEvents.length,
+        }}
       />
 
       {/* EVENT GRID */}
@@ -200,7 +207,7 @@ export default function ClubEventsPage() {
           </p>
         </div>
       ) : filteredEvents.length > 0 ? (
-        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 2xl:grid-cols-3">
           {filteredEvents.map((event) => (
             <EventCard
               key={event.id}
@@ -222,17 +229,22 @@ export default function ClubEventsPage() {
           </h3>
 
           <p className="mt-2 max-w-sm text-sm text-slate-500">
-            No events match your current search or filters. Try changing your
-            filters or create a new event.
+            {search
+              ? "No events match your search. Try another keyword."
+              : status !== "all"
+                ? `There are no ${status} events at the moment.`
+                : "You haven't created any events yet. Create your first event to get started."}
           </p>
 
-          <Button
-            onClick={() => setCreateEventOpen(true)}
-            className="mt-5 rounded-xl bg-blue-600 text-white hover:bg-blue-700"
-          >
-            <Plus size={17} />
-            Create Event
-          </Button>
+          {status === "all" && !search && (
+            <Button
+              onClick={() => setCreateEventOpen(true)}
+              className="mt-5 rounded-xl bg-blue-600 text-white hover:bg-blue-700"
+            >
+              <Plus size={17} />
+              Create Event
+            </Button>
+          )}
         </div>
       )}
 
