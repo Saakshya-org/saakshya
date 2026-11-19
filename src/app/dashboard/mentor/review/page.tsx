@@ -2,851 +2,777 @@
 
 import { useMemo, useState } from "react";
 import {
-  ArrowLeft,
-  Award,
-  Check,
-  CheckCircle2,
-  ChevronRight,
-  Clock3,
-  Download,
-  FileText,
-  HeartHandshake,
-  Image as ImageIcon,
-  Mail,
-  MapPin,
-  MessageSquare,
-  Phone,
-  RotateCcw,
   Search,
-  User,
+  Filter,
+  Clock3,
+  CheckCircle2,
+  XCircle,
+  FileText,
+  Eye,
   X,
+  Download,
+  HeartHandshake,
+  Award,
+  CalendarDays,
+  UserRound,
+  MessageSquare,
+  RefreshCw,
+  ChevronRight,
+  ClipboardList,
 } from "lucide-react";
 
-type SubmissionStatus =
-  | "Pending"
-  | "Under Review"
-  | "Revision Required"
-  | "Approved"
-  | "Rejected";
+type Category = "CS" | "GP";
+type Status = "PENDING" | "APPROVED" | "REJECTED" | "NEEDS_REVISION";
 
-type Submission = {
+interface Submission {
   id: number;
-  studentName: string;
-  enrollment: string;
-  program: string;
-  semester: string;
+  student: string;
+  rollNo: string;
+  email: string;
   title: string;
   organization: string;
-  type: "Community Service" | "General Proficiency";
-  submitted: string;
-  status: SubmissionStatus;
-  icon: typeof HeartHandshake;
-  category: string;
-  location: string;
-  startDate: string;
-  endDate: string;
-  hours?: string;
-  role?: string;
+  category: Category;
+  subCategory?: string;
+  submittedAt: string;
+  activityDate: string;
+  claimedHours: number;
   description: string;
-  supervisorName?: string;
-  supervisorDesignation?: string;
-  supervisorEmail?: string;
-  supervisorPhone?: string;
-  beneficiaries?: string;
-};
+  status: Status;
+  feedback?: string;
+  documents: string[];
+}
 
-const submissions: Submission[] = [
+const initialSubmissions: Submission[] = [
   {
     id: 1,
-    studentName: "Aarav Mehta",
-    enrollment: "23BCS001",
-    program: "B.Tech CSE",
-    semester: "Semester 3",
-    title: "Weekend Teaching Program",
-    organization: "Smile Foundation",
-    type: "Community Service",
-    submitted: "12 Jun 2026",
-    status: "Pending",
-    icon: HeartHandshake,
-    category: "Teaching Activity",
-    location: "Noida, Uttar Pradesh",
-    startDate: "01 Jun 2026",
-    endDate: "08 Jun 2026",
-    hours: "12 hours",
-    role: "Teaching Volunteer",
+    student: "Aarav Sharma",
+    rollNo: "221001",
+    email: "aarav@example.com",
+    title: "Community Teaching Initiative",
+    organization: "Prayatn NGO",
+    category: "CS",
+    submittedAt: "18 Nov 2026",
+    activityDate: "12 Nov 2026",
+    claimedHours: 8,
     description:
-      "Conducted weekend teaching sessions for underprivileged children at Smile Foundation. Taught basic Mathematics and English to students of classes 6–8 and helped organize interactive learning activities.",
-    supervisorName: "Ms. Neha Kapoor",
-    supervisorDesignation: "Program Coordinator",
-    supervisorEmail: "neha.kapoor@smilefoundation.org",
-    supervisorPhone: "+91 98765 43210",
-    beneficiaries: "25 students",
+      "Participated in a community teaching initiative focused on providing basic education to underprivileged children. Assisted students with English and Mathematics.",
+    status: "PENDING",
+    documents: ["Participation_Certificate.pdf", "Activity_Photos.pdf"],
   },
   {
     id: 2,
-    studentName: "Ishita Verma",
-    enrollment: "23BAI004",
-    program: "B.Tech AI",
-    semester: "Semester 3",
-    title: "Tree Plantation Drive",
-    organization: "Green Earth NGO",
-    type: "Community Service",
-    submitted: "10 Jun 2026",
-    status: "Pending",
-    icon: HeartHandshake,
-    category: "Plantation Drive",
-    location: "Gurugram, Haryana",
-    startDate: "07 Jun 2026",
-    endDate: "07 Jun 2026",
-    hours: "6 hours",
-    role: "Volunteer",
+    student: "Riya Mehta",
+    rollNo: "221045",
+    email: "riya@example.com",
+    title: "Google Cloud Certification",
+    organization: "Google Cloud",
+    category: "GP",
+    subCategory: "Upskilling",
+    submittedAt: "17 Nov 2026",
+    activityDate: "10 Nov 2026",
+    claimedHours: 5,
     description:
-      "Participated in a community plantation drive and assisted with plantation, awareness activities and coordination of volunteers.",
-    supervisorName: "Rahul Sharma",
-    supervisorDesignation: "Volunteer Coordinator",
-    supervisorEmail: "rahul@greenearth.org",
-    supervisorPhone: "+91 98765 12345",
-    beneficiaries: "60 participants",
+      "Successfully completed a professional certification course covering cloud fundamentals and core Google Cloud services.",
+    status: "PENDING",
+    documents: ["Google_Certificate.pdf"],
   },
   {
     id: 3,
-    studentName: "Rohan Kumar",
-    enrollment: "23BME021",
-    program: "B.Tech ME",
-    semester: "Semester 5",
-    title: "Robotics Workshop",
-    organization: "NCU Technical Club",
-    type: "General Proficiency",
-    submitted: "08 Jun 2026",
-    status: "Under Review",
-    icon: Award,
-    category: "Workshop",
-    location: "The NorthCap University",
-    startDate: "03 Jun 2026",
-    endDate: "04 Jun 2026",
-    role: "Participant",
+    student: "Karan Verma",
+    rollNo: "221078",
+    email: "karan@example.com",
+    title: "Blood Donation Camp",
+    organization: "Rotary Club",
+    category: "CS",
+    submittedAt: "16 Nov 2026",
+    activityDate: "08 Nov 2026",
+    claimedHours: 4,
     description:
-      "Participated in a hands-on robotics workshop covering sensor integration, microcontrollers and basic robotic automation.",
+      "Volunteered during a blood donation camp and helped with participant registration and event coordination.",
+    status: "APPROVED",
+    feedback: "Verified successfully.",
+    documents: ["Blood_Donation_Certificate.pdf"],
   },
   {
     id: 4,
-    studentName: "Priya Singh",
-    enrollment: "23BDS012",
-    program: "B.Tech DS",
-    semester: "Semester 4",
-    title: "Cleanliness Drive",
-    organization: "Yukti Club",
-    type: "Community Service",
-    submitted: "05 Jun 2026",
-    status: "Revision Required",
-    icon: HeartHandshake,
-    category: "Cleanliness Drive",
-    location: "Gurugram, Haryana",
-    startDate: "02 Jun 2026",
-    endDate: "02 Jun 2026",
-    hours: "5 hours",
-    role: "Volunteer",
+    student: "Ananya Gupta",
+    rollNo: "221102",
+    email: "ananya@example.com",
+    title: "Inter-University Basketball",
+    organization: "University Sports Council",
+    category: "GP",
+    subCategory: "Sports",
+    submittedAt: "15 Nov 2026",
+    activityDate: "05 Nov 2026",
+    claimedHours: 6,
     description:
-      "Participated in a cleanliness and awareness drive focused on responsible waste disposal and community participation.",
-    supervisorName: "Ananya Sharma",
-    supervisorDesignation: "Club Coordinator",
-    supervisorEmail: "ananya@ncu.edu.in",
-    supervisorPhone: "+91 98765 67890",
-    beneficiaries: "40 participants",
+      "Represented the university in an inter-university basketball tournament.",
+    status: "NEEDS_REVISION",
+    feedback: "Please upload the official participation certificate.",
+    documents: ["Tournament_Photo.pdf"],
   },
   {
     id: 5,
-    studentName: "Karan Malhotra",
-    enrollment: "23BEC008",
-    program: "B.Tech ECE",
-    semester: "Semester 6",
-    title: "Technical Paper Presentation",
-    organization: "IEEE Student Branch",
-    type: "General Proficiency",
-    submitted: "03 Jun 2026",
-    status: "Approved",
-    icon: Award,
-    category: "Technical Event",
-    location: "The NorthCap University",
-    startDate: "01 Jun 2026",
-    endDate: "01 Jun 2026",
-    role: "Presenter",
+    student: "Dev Malhotra",
+    rollNo: "221130",
+    email: "dev@example.com",
+    title: "Technical Workshop",
+    organization: "IEEE Student Chapter",
+    category: "GP",
+    subCategory: "Technical",
+    submittedAt: "14 Nov 2026",
+    activityDate: "02 Nov 2026",
+    claimedHours: 3,
     description:
-      "Presented a technical paper on emerging communication technologies and participated in the technical discussion.",
+      "Attended a technical workshop on emerging technologies and practical applications.",
+    status: "REJECTED",
+    feedback: "The submitted document does not establish participation.",
+    documents: ["Workshop_Document.pdf"],
   },
 ];
 
-const statusStyles: Record<SubmissionStatus, string> = {
-  Pending: "bg-amber-50 text-amber-700 border-amber-200",
-  "Under Review": "bg-blue-50 text-blue-700 border-blue-200",
-  "Revision Required": "bg-orange-50 text-orange-700 border-orange-200",
-  Approved: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  Rejected: "bg-red-50 text-red-700 border-red-200",
+const statusConfig: Record<
+  Status,
+  { label: string; className: string; dot: string }
+> = {
+  PENDING: {
+    label: "Pending",
+    className: "bg-amber-50 text-amber-700 border-amber-200",
+    dot: "bg-amber-500",
+  },
+  APPROVED: {
+    label: "Approved",
+    className: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    dot: "bg-emerald-500",
+  },
+  REJECTED: {
+    label: "Rejected",
+    className: "bg-red-50 text-red-700 border-red-200",
+    dot: "bg-red-500",
+  },
+  NEEDS_REVISION: {
+    label: "Needs Revision",
+    className: "bg-blue-50 text-blue-700 border-blue-200",
+    dot: "bg-blue-500",
+  },
 };
 
-export default function MentorSubmissionsPage() {
-  const [selectedId, setSelectedId] = useState(1);
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | SubmissionStatus>(
-    "all",
+function StatusBadge({ status }: { status: Status }) {
+  const config = statusConfig[status];
+
+  return (
+    <span
+      className={`inline-flex items-center gap-2 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold ${config.className}`}
+    >
+      <span className={`h-1.5 w-1.5 rounded-full ${config.dot}`} />
+      {config.label}
+    </span>
   );
-  const [reviewComment, setReviewComment] = useState("");
+}
+
+function StatCard({
+  title,
+  value,
+  subtitle,
+  icon: Icon,
+  iconClass,
+}: {
+  title: string;
+  value: number;
+  subtitle: string;
+  icon: React.ElementType;
+  iconClass: string;
+}) {
+  return (
+    <div className="rounded-[22px] border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+      <div className="flex items-start justify-between">
+        <div>
+          <p className="text-sm font-medium text-slate-500">{title}</p>
+          <h3 className="mt-3 text-3xl font-bold tracking-tight text-slate-950">
+            {value}
+          </h3>
+          <p className="mt-2 text-xs text-slate-400">{subtitle}</p>
+        </div>
+
+        <div
+          className={`flex h-11 w-11 items-center justify-center rounded-2xl ${iconClass}`}
+        >
+          <Icon size={21} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function MentorReviewPage() {
+  const [submissions, setSubmissions] =
+    useState<Submission[]>(initialSubmissions);
+
+  const [selectedSubmission, setSelectedSubmission] =
+    useState<Submission | null>(null);
+
+  const [activeTab, setActiveTab] = useState("ALL");
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("ALL");
+  const [feedback, setFeedback] = useState("");
+  const [actionError, setActionError] = useState("");
+
+  const counts = useMemo(
+    () => ({
+      total: submissions.length,
+      pending: submissions.filter((s) => s.status === "PENDING").length,
+      approved: submissions.filter((s) => s.status === "APPROVED").length,
+      attention: submissions.filter(
+        (s) =>
+          s.status === "REJECTED" || s.status === "NEEDS_REVISION",
+      ).length,
+    }),
+    [submissions],
+  );
 
   const filteredSubmissions = useMemo(() => {
+    const term = search.toLowerCase().trim();
+
     return submissions.filter((submission) => {
-      const searchValue = search.toLowerCase();
-
       const matchesSearch =
-        submission.studentName.toLowerCase().includes(searchValue) ||
-        submission.enrollment.toLowerCase().includes(searchValue) ||
-        submission.title.toLowerCase().includes(searchValue);
+        submission.student.toLowerCase().includes(term) ||
+        submission.rollNo.toLowerCase().includes(term) ||
+        submission.title.toLowerCase().includes(term) ||
+        submission.organization.toLowerCase().includes(term);
 
-      const matchesStatus =
-        statusFilter === "all" || submission.status === statusFilter;
+      const matchesTab =
+        activeTab === "ALL" || submission.status === activeTab;
 
-      return matchesSearch && matchesStatus;
+      const matchesCategory =
+        category === "ALL" || submission.category === category;
+
+      return matchesSearch && matchesTab && matchesCategory;
     });
-  }, [search, statusFilter]);
+  }, [submissions, search, activeTab, category]);
 
-  const selectedSubmission =
-    submissions.find((submission) => submission.id === selectedId) ??
-    submissions[0];
+  const handleReview = (status: Status) => {
+    if (!selectedSubmission) return;
 
-  const SelectedIcon = selectedSubmission.icon;
+    if (status !== "APPROVED" && !feedback.trim()) {
+      setActionError("Please provide feedback before submitting this decision.");
+      return;
+    }
 
-  const updateStatus = (status: SubmissionStatus) => {
-    console.log("Review action:", {
-      submissionId: selectedSubmission.id,
+    const updatedSubmission = {
+      ...selectedSubmission,
       status,
-      reviewComment,
-    });
+      feedback: feedback.trim() || "Approved by mentor.",
+    };
 
-    setReviewComment("");
+    setSubmissions((previous) =>
+      previous.map((submission) =>
+        submission.id === selectedSubmission.id
+          ? updatedSubmission
+          : submission,
+      ),
+    );
+
+    setSelectedSubmission(null);
+    setFeedback("");
+    setActionError("");
+  };
+
+  const openReview = (submission: Submission) => {
+    setSelectedSubmission(submission);
+    setFeedback(submission.feedback || "");
+    setActionError("");
   };
 
   return (
-    <div className="min-h-screen bg-slate-50/50 p-6">
-      <div className="mx-auto max-w-[1500px]">
-        {/* Header */}
-        <div className="mb-6">
-          <button
-            className="
-              mb-4
-              flex
-              items-center
-              gap-2
-              text-sm
-              font-medium
-              text-slate-500
-              transition
-              hover:text-blue-600
-            "
-          >
-            <ArrowLeft size={17} />
-            Back to Dashboard
-          </button>
+    <div className="w-full min-w-0 space-y-7">
+      {/* Page heading */}
+      <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <div className="flex items-center gap-2 text-sm font-medium text-blue-600">
+            <ClipboardList size={16} />
+            Mentor Portal
+            <ChevronRight size={14} />
+            <span className="text-slate-500">External Reviews</span>
+          </div>
 
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+            External Submission Reviews
+          </h1>
+
+          <p className="mt-2 text-sm leading-6 text-slate-500">
+            Review and verify student-submitted Community Service and General
+            Proficiency activities.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            setSearch("");
+            setCategory("ALL");
+            setActiveTab("ALL");
+          }}
+          className="inline-flex items-center justify-center gap-2 self-start rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 sm:self-center"
+        >
+          <RefreshCw size={16} />
+          Reset filters
+        </button>
+      </section>
+
+      {/* Statistics */}
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          title="Total Submissions"
+          value={counts.total}
+          subtitle="All received submissions"
+          icon={FileText}
+          iconClass="bg-blue-50 text-blue-600"
+        />
+
+        <StatCard
+          title="Pending Reviews"
+          value={counts.pending}
+          subtitle="Awaiting your decision"
+          icon={Clock3}
+          iconClass="bg-amber-50 text-amber-600"
+        />
+
+        <StatCard
+          title="Approved"
+          value={counts.approved}
+          subtitle="Successfully verified"
+          icon={CheckCircle2}
+          iconClass="bg-emerald-50 text-emerald-600"
+        />
+
+        <StatCard
+          title="Needs Attention"
+          value={counts.attention}
+          subtitle="Rejected or revision requested"
+          icon={RefreshCw}
+          iconClass="bg-violet-50 text-violet-600"
+        />
+      </section>
+
+      {/* Review queue */}
+      <section className="overflow-hidden rounded-[26px] border border-slate-200 bg-white shadow-sm">
+        <div className="border-b border-slate-100 p-5 sm:p-6">
+          <div className="flex flex-col justify-between gap-4 xl:flex-row xl:items-center">
             <div>
-              <h1 className="text-3xl font-semibold tracking-tight text-slate-950">
-                Student Submissions
-              </h1>
-
-              <p className="mt-2 text-sm text-slate-500">
-                Review and evaluate CS and GP submissions from your students.
+              <h2 className="text-lg font-bold text-slate-950">
+                Review Queue
+              </h2>
+              <p className="mt-1 text-sm text-slate-500">
+                Manage and verify student activity submissions.
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-3">
-              <div className="relative w-72">
+            <div className="flex w-full flex-col gap-3 sm:flex-row xl:w-auto">
+              <div className="relative min-w-0 flex-1 sm:w-72">
                 <Search
-                  size={17}
-                  className="
-                    absolute
-                    left-4
-                    top-1/2
-                    -translate-y-1/2
-                    text-slate-400
-                  "
+                  size={18}
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
                 />
-
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search student or submission..."
-                  className="
-                    h-11
-                    w-full
-                    rounded-2xl
-                    border
-                    border-slate-200
-                    bg-white
-                    pl-11
-                    pr-4
-                    text-sm
-                    outline-none
-                    transition
-                    focus:border-blue-400
-                    focus:ring-4
-                    focus:ring-blue-100
-                  "
+                  placeholder="Search student or activity..."
+                  className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-4 text-sm outline-none transition focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-50"
                 />
               </div>
 
-              <select
-                value={statusFilter}
-                onChange={(e) =>
-                  setStatusFilter(e.target.value as "all" | SubmissionStatus)
-                }
-                className="
-                  h-11
-                  rounded-2xl
-                  border
-                  border-slate-200
-                  bg-white
-                  px-4
-                  text-sm
-                  text-slate-700
-                  outline-none
-                  focus:border-blue-400
-                "
-              >
-                <option value="all">All Status</option>
-                <option value="Pending">Pending</option>
-                <option value="Under Review">Under Review</option>
-                <option value="Revision Required">Revision Required</option>
-                <option value="Approved">Approved</option>
-                <option value="Rejected">Rejected</option>
-              </select>
+              <div className="relative">
+                <Filter
+                  size={16}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                />
+                <select
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="h-11 w-full appearance-none rounded-xl border border-slate-200 bg-white pl-9 pr-9 text-sm font-medium text-slate-600 outline-none focus:border-blue-400 sm:w-44"
+                >
+                  <option value="ALL">All Categories</option>
+                  <option value="CS">Community Service</option>
+                  <option value="GP">General Proficiency</option>
+                </select>
+              </div>
             </div>
+          </div>
+
+          {/* Status tabs */}
+          <div className="mt-6 flex gap-2 overflow-x-auto pb-1">
+            {[
+              { label: "All", value: "ALL" },
+              { label: "Pending", value: "PENDING" },
+              { label: "Approved", value: "APPROVED" },
+              { label: "Needs Revision", value: "NEEDS_REVISION" },
+              { label: "Rejected", value: "REJECTED" },
+            ].map((tab) => (
+              <button
+                key={tab.value}
+                type="button"
+                onClick={() => setActiveTab(tab.value)}
+                className={`whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
+                  activeTab === tab.value
+                    ? "bg-blue-600 text-white shadow-md shadow-blue-100"
+                    : "bg-slate-50 text-slate-500 hover:bg-slate-100"
+                }`}
+              >
+                {tab.label}
+                <span className="ml-2 opacity-70">
+                  {tab.value === "ALL"
+                    ? submissions.length
+                    : submissions.filter((s) => s.status === tab.value).length}
+                </span>
+              </button>
+            ))}
           </div>
         </div>
 
-        {/* Main Workspace */}
-        <div className="grid gap-6 xl:grid-cols-[420px_minmax(0,1fr)]">
-          {/* Submission List */}
-          <div className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm">
-            <div className="border-b border-slate-100 px-5 py-4">
-              <div className="flex items-center justify-between">
-                <h2 className="font-semibold text-slate-900">Submissions</h2>
-
-                <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-600">
-                  {filteredSubmissions.length}
-                </span>
-              </div>
-            </div>
-
-            <div className="divide-y divide-slate-100">
-              {filteredSubmissions.map((submission) => {
-                const Icon = submission.icon;
-                const isSelected = selectedSubmission.id === submission.id;
-
-                return (
-                  <button
-                    key={submission.id}
-                    onClick={() => setSelectedId(submission.id)}
-                    className={`
-                      group
-                      w-full
-                      p-5
-                      text-left
-                      transition-all
-                      duration-200
-                      ${isSelected ? "bg-blue-50/70" : "hover:bg-slate-50"}
-                    `}
+        {/* Table */}
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[850px] border-collapse text-left">
+            <thead className="bg-slate-50/80">
+              <tr>
+                {[
+                  "Student",
+                  "Activity Details",
+                  "Category",
+                  "Submitted On",
+                  "Status",
+                  "Action",
+                ].map((heading) => (
+                  <th
+                    key={heading}
+                    className="px-5 py-4 text-xs font-semibold uppercase tracking-wider text-slate-400"
                   >
-                    <div className="flex items-start gap-3">
-                      <div
-                        className={`
-                          flex
-                          h-11
-                          w-11
-                          shrink-0
-                          items-center
-                          justify-center
-                          rounded-2xl
-                          ${
-                            isSelected
-                              ? "bg-blue-100 text-blue-600"
-                              : "bg-slate-100 text-slate-600"
-                          }
-                        `}
-                      >
-                        <Icon size={20} />
+                    {heading}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+
+            <tbody className="divide-y divide-slate-100">
+              {filteredSubmissions.map((submission) => (
+                <tr
+                  key={submission.id}
+                  className="transition hover:bg-blue-50/30"
+                >
+                  <td className="px-5 py-4">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-bold text-blue-700">
+                        {submission.student
+                          .split(" ")
+                          .map((word) => word[0])
+                          .join("")
+                          .slice(0, 2)}
                       </div>
 
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <p className="truncate font-semibold text-slate-900">
-                              {submission.studentName}
-                            </p>
-
-                            <p className="mt-0.5 text-xs text-slate-500">
-                              {submission.enrollment} · {submission.program}
-                            </p>
-                          </div>
-
-                          <ChevronRight
-                            size={17}
-                            className={`
-                              shrink-0
-                              transition
-                              ${
-                                isSelected
-                                  ? "text-blue-600"
-                                  : "text-slate-300 group-hover:text-slate-500"
-                              }
-                            `}
-                          />
-                        </div>
-
-                        <p className="mt-3 line-clamp-1 text-sm font-medium text-slate-800">
-                          {submission.title}
+                      <div>
+                        <p className="whitespace-nowrap text-sm font-semibold text-slate-800">
+                          {submission.student}
                         </p>
-
-                        <div className="mt-2 flex items-center justify-between gap-3">
-                          <p className="text-xs text-slate-500">
-                            {submission.type}
-                          </p>
-
-                          <span
-                            className={`
-                              rounded-full
-                              border
-                              px-2.5
-                              py-1
-                              text-[11px]
-                              font-medium
-                              ${statusStyles[submission.status]}
-                            `}
-                          >
-                            {submission.status}
-                          </span>
-                        </div>
-
-                        <p className="mt-2 text-xs text-slate-400">
-                          {submission.submitted}
+                        <p className="mt-1 text-xs text-slate-400">
+                          {submission.rollNo}
                         </p>
                       </div>
                     </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+                  </td>
 
-          {/* Review Panel */}
-          <div className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm">
-            {/* Student Header */}
-            <div className="border-b border-slate-100 px-7 py-6">
-              <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                <div className="flex items-center gap-4">
-                  <div
-                    className="
-                      flex
-                      h-14
-                      w-14
-                      shrink-0
-                      items-center
-                      justify-center
-                      rounded-2xl
-                      bg-gradient-to-br
-                      from-blue-100
-                      to-indigo-100
-                      text-lg
-                      font-bold
-                      text-blue-700
-                    "
-                  >
-                    {selectedSubmission.studentName
+                  <td className="px-5 py-4">
+                    <p className="max-w-[230px] truncate text-sm font-semibold text-slate-800">
+                      {submission.title}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-400">
+                      {submission.organization}
+                    </p>
+                  </td>
+
+                  <td className="px-5 py-4">
+                    <span
+                      className={`inline-flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
+                        submission.category === "CS"
+                          ? "bg-blue-50 text-blue-700"
+                          : "bg-violet-50 text-violet-700"
+                      }`}
+                    >
+                      {submission.category === "CS" ? (
+                        <HeartHandshake size={14} />
+                      ) : (
+                        <Award size={14} />
+                      )}
+                      {submission.category}
+                    </span>
+                  </td>
+
+                  <td className="whitespace-nowrap px-5 py-4 text-sm text-slate-500">
+                    {submission.submittedAt}
+                  </td>
+
+                  <td className="px-5 py-4">
+                    <StatusBadge status={submission.status} />
+                  </td>
+
+                  <td className="px-5 py-4">
+                    <button
+                      type="button"
+                      onClick={() => openReview(submission)}
+                      className="inline-flex items-center gap-2 rounded-xl bg-blue-50 px-3.5 py-2 text-xs font-semibold text-blue-700 transition hover:bg-blue-100"
+                    >
+                      <Eye size={15} />
+                      Review
+                    </button>
+                  </td>
+                </tr>
+              ))}
+
+              {filteredSubmissions.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="px-5 py-16 text-center">
+                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+                      <Search size={22} />
+                    </div>
+                    <p className="mt-4 font-semibold text-slate-700">
+                      No submissions found
+                    </p>
+                    <p className="mt-1 text-sm text-slate-400">
+                      Try changing your search or filters.
+                    </p>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="flex flex-col justify-between gap-2 border-t border-slate-100 px-5 py-4 text-xs text-slate-400 sm:flex-row sm:items-center">
+          <p>
+            Showing {filteredSubmissions.length} of {submissions.length}{" "}
+            submissions
+          </p>
+          <p>Mentor Review Queue</p>
+        </div>
+      </section>
+
+      {/* Review drawer */}
+      {selectedSubmission && (
+        <div className="fixed inset-0 z-[100] flex justify-end">
+          <button
+            type="button"
+            aria-label="Close review panel"
+            onClick={() => setSelectedSubmission(null)}
+            className="absolute inset-0 bg-slate-950/40 backdrop-blur-[2px]"
+          />
+
+          <aside className="relative flex h-full w-full max-w-[650px] flex-col overflow-hidden bg-white shadow-2xl">
+            {/* Drawer header */}
+            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-5">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-blue-600">
+                  Submission #{selectedSubmission.id}
+                </p>
+                <h2 className="mt-1 text-xl font-bold text-slate-950">
+                  Review Submission
+                </h2>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSelectedSubmission(null)}
+                className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X size={21} />
+              </button>
+            </div>
+
+            {/* Drawer content */}
+            <div className="flex-1 space-y-6 overflow-y-auto p-6">
+              {/* Student information */}
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 font-bold text-blue-700">
+                    {selectedSubmission.student
                       .split(" ")
-                      .map((name) => name[0])
-                      .join("")}
+                      .map((word) => word[0])
+                      .join("")
+                      .slice(0, 2)}
                   </div>
 
-                  <div>
-                    <h2 className="text-xl font-semibold text-slate-950">
-                      {selectedSubmission.studentName}
-                    </h2>
-
+                  <div className="min-w-0">
+                    <h3 className="font-bold text-slate-900">
+                      {selectedSubmission.student}
+                    </h3>
                     <p className="mt-1 text-sm text-slate-500">
-                      {selectedSubmission.enrollment} ·{" "}
-                      {selectedSubmission.program} ·{" "}
-                      {selectedSubmission.semester}
+                      {selectedSubmission.rollNo}
+                    </p>
+                  </div>
+
+                  <div className="ml-auto">
+                    <StatusBadge status={selectedSubmission.status} />
+                  </div>
+                </div>
+
+                <div className="mt-4 grid grid-cols-1 gap-3 border-t border-slate-200 pt-4 sm:grid-cols-2">
+                  <div className="flex items-center gap-2 text-xs text-slate-500">
+                    <UserRound size={15} />
+                    {selectedSubmission.email}
+                  </div>
+                  <div className="flex items-center gap-2 text-xs text-slate-500">
+                    <CalendarDays size={15} />
+                    Submitted {selectedSubmission.submittedAt}
+                  </div>
+                </div>
+              </div>
+
+              {/* Activity details */}
+              <div>
+                <div className="mb-4 flex items-center justify-between">
+                  <h3 className="font-bold text-slate-900">
+                    Activity Information
+                  </h3>
+                  <span
+                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                      selectedSubmission.category === "CS"
+                        ? "bg-blue-50 text-blue-700"
+                        : "bg-violet-50 text-violet-700"
+                    }`}
+                  >
+                    {selectedSubmission.category === "CS"
+                      ? "Community Service"
+                      : "General Proficiency"}
+                  </span>
+                </div>
+
+                <h4 className="text-lg font-bold text-slate-900">
+                  {selectedSubmission.title}
+                </h4>
+
+                <p className="mt-1 text-sm text-slate-500">
+                  {selectedSubmission.organization}
+                </p>
+
+                {selectedSubmission.subCategory && (
+                  <p className="mt-2 text-xs font-medium text-violet-600">
+                    {selectedSubmission.subCategory}
+                  </p>
+                )}
+
+                <p className="mt-4 text-sm leading-7 text-slate-600">
+                  {selectedSubmission.description}
+                </p>
+
+                <div className="mt-5 grid grid-cols-2 gap-3">
+                  <div className="rounded-xl border border-slate-200 p-4">
+                    <p className="text-xs text-slate-400">Activity Date</p>
+                    <p className="mt-2 text-sm font-semibold text-slate-800">
+                      {selectedSubmission.activityDate}
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl border border-slate-200 p-4">
+                    <p className="text-xs text-slate-400">Claimed Hours</p>
+                    <p className="mt-2 text-sm font-semibold text-slate-800">
+                      {selectedSubmission.claimedHours} Hours
                     </p>
                   </div>
                 </div>
-
-                <div
-                  className={`
-                    w-fit
-                    rounded-full
-                    border
-                    px-3
-                    py-1.5
-                    text-xs
-                    font-semibold
-                    ${statusStyles[selectedSubmission.status]}
-                  `}
-                >
-                  {selectedSubmission.status}
-                </div>
               </div>
-            </div>
 
-            {/* Submission Info */}
-            <div className="grid gap-6 p-7 lg:grid-cols-2">
-              {/* Activity Details */}
+              {/* Documents */}
               <div>
-                <h3 className="mb-5 text-base font-semibold text-slate-950">
-                  Activity Details
+                <h3 className="mb-3 font-bold text-slate-900">
+                  Supporting Documents
                 </h3>
 
-                <div className="space-y-4">
-                  <DetailItem
-                    icon={<FileText size={17} />}
-                    label="Activity Name"
-                    value={selectedSubmission.title}
-                  />
+                <div className="space-y-2">
+                  {selectedSubmission.documents.map((document) => (
+                    <div
+                      key={document}
+                      className="flex items-center gap-3 rounded-xl border border-slate-200 p-3"
+                    >
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-red-500">
+                        <FileText size={19} />
+                      </div>
 
-                  <DetailItem
-                    icon={<User size={17} />}
-                    label="Organization / Institution"
-                    value={selectedSubmission.organization}
-                  />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-slate-700">
+                          {document}
+                        </p>
+                        <p className="mt-1 text-xs text-slate-400">
+                          Preview data only
+                        </p>
+                      </div>
 
-                  <DetailItem
-                    icon={<Award size={17} />}
-                    label="Category"
-                    value={selectedSubmission.category}
-                  />
-
-                  <DetailItem
-                    icon={<MapPin size={17} />}
-                    label="Location"
-                    value={selectedSubmission.location}
-                  />
-
-                  <DetailItem
-                    icon={<Clock3 size={17} />}
-                    label="Duration"
-                    value={`${selectedSubmission.startDate} – ${selectedSubmission.endDate}`}
-                  />
-
-                  {selectedSubmission.hours && (
-                    <DetailItem
-                      icon={<Clock3 size={17} />}
-                      label="Hours Claimed"
-                      value={selectedSubmission.hours}
-                    />
-                  )}
-
-                  {selectedSubmission.role && (
-                    <DetailItem
-                      icon={<User size={17} />}
-                      label="Role"
-                      value={selectedSubmission.role}
-                    />
-                  )}
+                      <Download size={17} className="text-slate-400" />
+                    </div>
+                  ))}
                 </div>
               </div>
 
-              {/* Description + Verification */}
-              <div className="space-y-7">
-                <div>
-                  <h3 className="mb-3 text-base font-semibold text-slate-950">
-                    Description
-                  </h3>
+              {/* Feedback */}
+              <div>
+                <label className="mb-2 flex items-center gap-2 text-sm font-bold text-slate-900">
+                  <MessageSquare size={17} />
+                  Mentor Feedback
+                </label>
 
-                  <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 text-sm leading-6 text-slate-600">
-                    {selectedSubmission.description}
-                  </div>
-                </div>
+                <textarea
+                  rows={4}
+                  value={feedback}
+                  onChange={(e) => {
+                    setFeedback(e.target.value);
+                    setActionError("");
+                  }}
+                  placeholder="Write feedback for the student..."
+                  className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-6 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-50"
+                />
 
-                {selectedSubmission.supervisorName && (
-                  <div>
-                    <h3 className="mb-4 text-base font-semibold text-slate-950">
-                      Verification Details
-                    </h3>
-
-                    <div className="space-y-3 rounded-2xl border border-slate-200 p-4">
-                      <DetailItem
-                        icon={<User size={16} />}
-                        label="Supervisor"
-                        value={selectedSubmission.supervisorName}
-                      />
-
-                      {selectedSubmission.supervisorDesignation && (
-                        <DetailItem
-                          icon={<User size={16} />}
-                          label="Designation"
-                          value={selectedSubmission.supervisorDesignation}
-                        />
-                      )}
-
-                      {selectedSubmission.supervisorEmail && (
-                        <DetailItem
-                          icon={<Mail size={16} />}
-                          label="Email"
-                          value={selectedSubmission.supervisorEmail}
-                        />
-                      )}
-
-                      {selectedSubmission.supervisorPhone && (
-                        <DetailItem
-                          icon={<Phone size={16} />}
-                          label="Phone"
-                          value={selectedSubmission.supervisorPhone}
-                        />
-                      )}
-
-                      {selectedSubmission.beneficiaries && (
-                        <DetailItem
-                          icon={<User size={16} />}
-                          label="Beneficiaries"
-                          value={selectedSubmission.beneficiaries}
-                        />
-                      )}
-                    </div>
-                  </div>
+                {actionError && (
+                  <p className="mt-2 text-xs font-medium text-red-600">
+                    {actionError}
+                  </p>
                 )}
               </div>
             </div>
 
-            {/* Documents */}
-            <div className="border-t border-slate-100 px-7 py-6">
-              <div className="mb-4">
-                <h3 className="text-base font-semibold text-slate-950">
-                  Submitted Documents
-                </h3>
-
-                <p className="mt-1 text-xs text-slate-500">
-                  Review the evidence provided by the student.
-                </p>
-              </div>
-
-              <div className="grid gap-4 md:grid-cols-3">
-                <DocumentCard
-                  icon={<FileText size={21} />}
-                  title="Certificate / Proof"
-                  subtitle="1 file"
-                  type="pdf"
-                />
-
-                <DocumentCard
-                  icon={<ImageIcon size={21} />}
-                  title="Geo-tagged Photos"
-                  subtitle="2 files"
-                  type="image"
-                />
-
-                <DocumentCard
-                  icon={<ImageIcon size={21} />}
-                  title="Activity Photos"
-                  subtitle="2 files"
-                  type="image"
-                />
-              </div>
-            </div>
-
-            {/* Mentor Review */}
-            <div className="border-t border-slate-100 bg-slate-50/40 px-7 py-6">
-              <div className="mb-4 flex items-center gap-2">
-                <MessageSquare size={19} className="text-blue-600" />
-
-                <div>
-                  <h3 className="font-semibold text-slate-950">
-                    Mentor Review
-                  </h3>
-
-                  <p className="mt-1 text-xs text-slate-500">
-                    Add feedback before updating the submission status.
-                  </p>
-                </div>
-              </div>
-
-              <textarea
-                value={reviewComment}
-                onChange={(e) => setReviewComment(e.target.value)}
-                rows={4}
-                placeholder="Add your review comments or feedback for the student..."
-                className="
-                  w-full
-                  resize-none
-                  rounded-2xl
-                  border
-                  border-slate-200
-                  bg-white
-                  p-4
-                  text-sm
-                  text-slate-800
-                  outline-none
-                  transition
-                  placeholder:text-slate-400
-                  focus:border-blue-400
-                  focus:ring-4
-                  focus:ring-blue-100
-                "
-              />
-
-              <div className="mt-4 flex flex-wrap justify-end gap-3">
+            {/* Drawer footer */}
+            <div className="border-t border-slate-100 bg-white p-5">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 <button
                   type="button"
-                  onClick={() => updateStatus("Revision Required")}
-                  className="
-                    inline-flex
-                    items-center
-                    gap-2
-                    rounded-xl
-                    border
-                    border-orange-200
-                    bg-white
-                    px-4
-                    py-2.5
-                    text-sm
-                    font-medium
-                    text-orange-700
-                    transition
-                    hover:bg-orange-50
-                  "
+                  onClick={() => handleReview("APPROVED")}
+                  className="flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-3 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700"
                 >
-                  <RotateCcw size={17} />
+                  <CheckCircle2 size={17} />
+                  Approve
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleReview("NEEDS_REVISION")}
+                  className="flex items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-3 text-sm font-semibold text-blue-700 transition hover:bg-blue-100"
+                >
+                  <RefreshCw size={16} />
                   Request Revision
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => updateStatus("Rejected")}
-                  className="
-                    inline-flex
-                    items-center
-                    gap-2
-                    rounded-xl
-                    border
-                    border-red-200
-                    bg-white
-                    px-4
-                    py-2.5
-                    text-sm
-                    font-medium
-                    text-red-600
-                    transition
-                    hover:bg-red-50
-                  "
+                  onClick={() => handleReview("REJECTED")}
+                  className="flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-100"
                 >
-                  <X size={17} />
+                  <XCircle size={17} />
                   Reject
                 </button>
-
-                <button
-                  type="button"
-                  onClick={() => updateStatus("Approved")}
-                  className="
-                    inline-flex
-                    items-center
-                    gap-2
-                    rounded-xl
-                    bg-blue-600
-                    px-5
-                    py-2.5
-                    text-sm
-                    font-medium
-                    text-white
-                    shadow-sm
-                    transition-all
-                    hover:bg-blue-700
-                    hover:shadow-md
-                  "
-                >
-                  <Check size={17} />
-                  Approve
-                </button>
               </div>
+
+              <p className="mt-3 text-center text-xs text-slate-400">
+                Preview mode · Decisions are not saved to the database.
+              </p>
             </div>
-          </div>
+          </aside>
         </div>
-      </div>
+      )}
     </div>
-  );
-}
-
-function DetailItem({
-  icon,
-  label,
-  value,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="flex gap-3">
-      <div className="mt-0.5 text-slate-400">{icon}</div>
-
-      <div className="min-w-0">
-        <p className="text-xs text-slate-500">{label}</p>
-        <p className="mt-0.5 break-words text-sm font-medium text-slate-800">
-          {value}
-        </p>
-      </div>
-    </div>
-  );
-}
-
-function DocumentCard({
-  icon,
-  title,
-  subtitle,
-  type,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  subtitle: string;
-  type: "pdf" | "image";
-}) {
-  return (
-    <button
-      type="button"
-      className="
-        flex
-        items-center
-        gap-3
-        rounded-2xl
-        border
-        border-slate-200
-        bg-white
-        p-4
-        text-left
-        transition-all
-        duration-200
-        hover:border-blue-200
-        hover:bg-blue-50/30
-      "
-    >
-      <div
-        className="
-          flex
-          h-10
-          w-10
-          shrink-0
-          items-center
-          justify-center
-          rounded-xl
-          bg-slate-100
-          text-slate-600
-        "
-      >
-        {icon}
-      </div>
-
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-slate-800">{title}</p>
-
-        <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>
-      </div>
-
-      <Download size={17} className="shrink-0 text-slate-400" />
-    </button>
   );
 }
