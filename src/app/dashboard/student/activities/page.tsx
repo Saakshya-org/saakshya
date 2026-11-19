@@ -90,7 +90,14 @@ export default function StudentHistoryPage() {
 
   return (
     <div className="space-y-8">
-      <ActivitiesStats />
+      <ActivitiesStats
+        registeredEvents={registeredEvents.length}
+        csHours={historyData.reduce(
+          (total, event) => total + (event.csHours ?? 0),
+          0
+        )}
+        totalActivities={historyData.length}
+      />
 
       <RegisteredEventsTable
         events={registeredEvents}

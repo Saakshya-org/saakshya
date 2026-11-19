@@ -19,6 +19,8 @@ import UploadZone from "@/components/ui/form/UploadZone";
 import { ALL_CLUBS } from "@/lib/event/event-config";
 import type { CreateEventFormData } from "@/lib/validations/create-event-schema";
 
+import { format } from "date-fns";
+
 // TEMPORARY: Connect this to the logged-in club profile later.
 const isCSClub = true;
 
@@ -251,7 +253,7 @@ export default function CreateEventForm() {
     const current = new Date(start);
 
     while (current <= end && dates.length < 31) {
-      dates.push(current.toISOString());
+      dates.push(format(current, "yyyy-MM-dd"));
       current.setDate(current.getDate() + 1);
     }
 
@@ -356,14 +358,68 @@ export default function CreateEventForm() {
     });
   };
 
-  const onSubmit = (data: CreateEventFormData) => {
-    console.log("Create Event:", {
-      ...data,
-      isCSClub,
-    });
+  
+  const onSubmit = async (data: CreateEventFormData) => {
+    try {
+      // Separate uploaded files from the regular form data.
+      const {
+        eventPoster,
+        supportingDocuments,
+        ...eventData
+      } = data;
 
-    alert("Form validation successful! Backend integration is pending.");
+      // Create multipart form data.
+      const formData = new FormData();
+
+      // Send regular event information as JSON.
+      formData.append("payload", JSON.stringify(eventData));
+
+      // Attach the event poster.
+      if (Array.isArray(eventPoster)) {
+        eventPoster.forEach((file) => {
+          if (file instanceof File) {
+            formData.append("eventPoster", file);
+          }
+        });
+      }
+
+      // Attach supporting documents.
+      if (Array.isArray(supportingDocuments)) {
+        supportingDocuments.forEach((file) => {
+          if (file instanceof File) {
+            formData.append("supportingDocuments", file);
+          }
+        });
+      }
+
+      // Send the request to our backend.
+      const response = await fetch("/api/events", {
+        method: "POST",
+        body: formData,
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        console.error("Event creation failed:", result);
+        alert(result.error || "Failed to create event.");
+        return;
+      }
+
+      console.log("Event created:", result);
+
+      alert(
+        "Event submitted successfully! It is now pending approval."
+      );
+
+      form.reset();
+
+    } catch (error) {
+      console.error("Event submission error:", error);
+      alert("Something went wrong while submitting the event.");
+    }
   };
+
 
   return (
     <FormProvider {...form}>
@@ -472,7 +528,7 @@ export default function CreateEventForm() {
 
               <CheckboxItem
                 label="This is a one-day event"
-                checked={oneDayEvent}
+                checked={oneDayEvent ?? false}
                 onChange={() => {
                   const nextValue = !oneDayEvent;
 
@@ -528,7 +584,7 @@ export default function CreateEventForm() {
                   <>
                     <CheckboxItem
                       label="Same time on all dates"
-                      checked={sameTimeAllDates}
+                      checked={sameTimeAllDates ?? false}
                       onChange={() =>
                         setValue("sameTimeAllDates", !sameTimeAllDates, {
                           shouldValidate: true,
@@ -676,7 +732,7 @@ export default function CreateEventForm() {
 
                 <CheckboxItem
                   label="Does this event include an NGO Visit?"
-                  checked={ngoVisitIncluded}
+                  checked={ngoVisitIncluded ?? false}
                   onChange={() => {
                     const nextValue = !ngoVisitIncluded;
 
@@ -843,7 +899,7 @@ export default function CreateEventForm() {
             <div className="flex flex-wrap gap-4">
               <CheckboxItem
                 label="Registration Required"
-                checked={registrationRequired}
+                checked={registrationRequired ?? false}
                 onChange={() =>
                   setValue("registrationRequired", !registrationRequired)
                 }
@@ -884,7 +940,7 @@ export default function CreateEventForm() {
                   <div className="md:col-span-2">
                     <CheckboxItem
                       label="Keep registration open until just before the event starts"
-                      checked={keepRegistrationOpen}
+                      checked={keepRegistrationOpen ?? false}
                       onChange={() =>
                         setValue(
                           "keepRegistrationOpen",
@@ -917,7 +973,7 @@ export default function CreateEventForm() {
               <div className="mb-5">
                 <CheckboxItem
                   label="All University Students"
-                  checked={allUniversityStudents}
+                  checked={allUniversityStudents ?? false}
                   onChange={() =>
                     setValue("allUniversityStudents", !allUniversityStudents)
                   }
@@ -1030,8 +1086,11 @@ export default function CreateEventForm() {
                                 );
 
                                 setValue(
-                                  `donationQuantities.${item.value as Extract<keyof typeof donationQuantities, string>}`,
-                                  isSelected ? 0 : 1,
+                                  "donationQuantities",
+                                  {
+                                    ...donationQuantities,
+                                    [item.value]: isSelected ? 0 : 1,
+                                  },
                                   { shouldValidate: true, shouldDirty: true },
                                 );
                               }}
@@ -1063,8 +1122,11 @@ export default function CreateEventForm() {
                                       );
 
                                       setValue(
-                                        `donationQuantities.${item.value as Extract<keyof typeof donationQuantities, string>}`,
-                                        value,
+                                        "donationQuantities",
+                                        {
+                                          ...donationQuantities,
+                                          [item.value]: value,
+                                        },
                                         {
                                           shouldValidate: true,
                                           shouldDirty: true,
@@ -1155,7 +1217,7 @@ export default function CreateEventForm() {
                 <div className="mt-6 border-t border-blue-100 pt-5">
                   <CheckboxItem
                     label="Request a change in the standard CS Hours allocation"
-                    checked={requestCSHoursChange}
+                    checked={requestCSHoursChange ?? false}
                     onChange={() =>
                       setValue("requestCSHoursChange", !requestCSHoursChange)
                     }
@@ -1220,7 +1282,7 @@ export default function CreateEventForm() {
                     name="eventPoster"
                     title="Event Poster"
                     subtitle="Upload the official event poster."
-                    accept="image/png,image/jpeg"
+                    accept="image/png,image/jpeg,image/webp"
                   />
                 </div>
 

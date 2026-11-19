@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
+import type { z } from "zod";
 
 import {
   createEventSchema,
@@ -9,7 +10,11 @@ import {
 } from "@/lib/validations/create-event-schema";
 
 export function useCreateEventForm() {
-  return useForm<CreateEventFormData>({
+  return useForm<
+    z.input<typeof createEventSchema>,
+    any,
+    CreateEventFormData
+  >({
     resolver: zodResolver(createEventSchema),
 
     defaultValues: {

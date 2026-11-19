@@ -63,5 +63,8 @@ export async function DELETE(req: Request) {
     where: { id},
   });
 
-  return NextResponse.json({ message: "User deleted successfully" }), { status: 200};
+  return NextResponse.json(
+    { message: "User deleted successfully" },
+    { status: 200 }
+  );
 }

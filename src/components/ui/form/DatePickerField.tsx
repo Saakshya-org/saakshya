@@ -46,7 +46,9 @@ export default function DatePickerField({
         control={form.control}
         name={name}
         render={({ field, fieldState }) => {
-          const selectedDate = field.value ? new Date(field.value) : undefined;
+          const selectedDate = field.value
+            ? new Date(`${field.value.slice(0, 10)}T00:00:00`)
+            : undefined;
 
           return (
             <>
@@ -87,7 +89,7 @@ export default function DatePickerField({
                     mode="single"
                     selected={selectedDate}
                     onSelect={(date) => {
-                      field.onChange(date?.toISOString() ?? "");
+                      field.onChange(date ? format(date, "yyyy-MM-dd") : "");
                       setOpen(false);
                     }}
                   />
