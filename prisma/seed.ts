@@ -52,6 +52,7 @@ async function main() {
             email: "club@test.com",
             password: hashedPassword,
             role: "CLUB",
+            clubType: "CS",
         },
     });
 
@@ -80,7 +81,8 @@ async function main() {
             location: "Computer Science Lab",
             date: new Date("2026-08-25"),
             clubId: club.id,
-            type: "GP",
+            type: "CS",
+            csHours: 2,
         },
     });
 

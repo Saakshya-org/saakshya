@@ -10,6 +10,7 @@ import {
 
 import RegisteredEventsTable from "@/components/dashboard/student/activities/RegisteredEventsTable";
 import EventHistoryTable from "@/components/dashboard/student/activities/EventHistoryTable";
+import ActivitiesStats from "@/components/dashboard/student/activities/ActivitiesStats";
 
 type HistoryEvent = {
   eventId: number;
@@ -143,7 +144,17 @@ export default function StudentHistoryPage() {
     historyData.length;
 
   return (
-    <div className="space-y-6">
+  <div className="space-y-8">
+    <ActivitiesStats
+      registeredEvents={registeredEvents.length}
+      csHours={historyData.reduce(
+        (total, event) => total + (event.csHours ?? 0),
+        0
+      )}
+      totalActivities={historyData.length}
+    />
+
+  <div className="space-y-6">
 
       {/* ================================================= */}
       {/* TOP ACTIVITY SUMMARY */}
@@ -284,6 +295,7 @@ export default function StudentHistoryPage() {
         />
       </div>
 
+      </div>
     </div>
   );
 }
