@@ -15,10 +15,15 @@ import {
   BarChart3,
   Menu,
   X,
+  QrCode,
 } from "lucide-react";
 
 const studentMenu = [
-  { name: "Dashboard", path: "/dashboard/student", icon: LayoutDashboard },
+  {
+    name: "Dashboard",
+    path: "/dashboard/student",
+    icon: LayoutDashboard,
+  },
   {
     name: "Upcoming Events",
     path: "/dashboard/student/opportunities",
@@ -29,8 +34,16 @@ const studentMenu = [
     path: "/dashboard/student/activities",
     icon: CalendarDays,
   },
-  { name: "Submissions", path: "/dashboard/student/submissions", icon: Upload },
-  { name: "Portfolio", path: "/dashboard/student/portfolio", icon: FolderOpen },
+  {
+    name: "Submissions",
+    path: "/dashboard/student/submissions",
+    icon: Upload,
+  },
+  {
+    name: "Scan Attendance",
+    path: "/dashboard/student/attendance/scan",
+    icon: QrCode,
+  },
 ];
 
 const clubMenu = [
