@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { getUserFromToken } from "@/lib/auth";
 
+import { isScheduleActive } from "@/lib/event-schedule";
+
 /*
     What this page does:
     - This API route allows club users to fetch registrations for their events.
@@ -28,27 +30,27 @@ export async function GET(req: Request) {
         // If no eventId is provided, return all events that are currently unlocked for the club
         const eventIdParam = searchParams.get("eventId"); // Get the eventId parameter as a string
         if (!eventIdParam) {
-            const now = new Date(); // Get the current date and time
-
             const events = await prisma.event.findMany({
                 where: {
-                    clubId: user.id, // Filter events by the club ID of the authenticated user
+                    clubId: user.id,
+                },
+                include: {
+                    schedules: true,
                 },
                 orderBy: {
-                    date: "asc", 
-                }
-            }); // Fetch all events from the database
+                    date: "asc",
+                },
+            });
 
-            const unlockedEvents = events.filter((event) => {
-                const start = new Date(event.date);
-                const end = new Date(start.getTime() + 2 * 60 * 60 * 1000); // Assuming a 2-hour event duration
+            const now = new Date();
 
-                return now >= start && now <= end; // Check if the current time is within the event's time window
-            })
+            const unlockedEvents = events.filter((event) =>
+                isScheduleActive(event.schedules, now)
+            );
 
-            return NextResponse.json({ 
+            return NextResponse.json({
                 events: unlockedEvents,
-             }); // Return the list of events as a JSON response
+            });
         }
 
         // if eventId is provided, fetch registrations for that specific event

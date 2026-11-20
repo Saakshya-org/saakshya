@@ -6,6 +6,8 @@ import {
   getAttendanceSession,
 } from "@/lib/attendance-session";
 
+import { isScheduleActive } from "@/lib/event-schedule";
+
 export const runtime = "nodejs";
 
 function isSameOrigin(request: Request) {
@@ -58,10 +60,8 @@ export async function POST(request: Request) {
         id: eventId,
         clubId: user.id,
       },
-      select: {
-        id: true,
-        title: true,
-        date: true,
+      include: {
+        schedules: true,
       },
     });
 
@@ -73,11 +73,7 @@ export async function POST(request: Request) {
     }
 
     // 5. Enforce the event time window.
-    const now = new Date();
-    const eventStart = new Date(event.date);
-    const eventEnd = new Date(eventStart.getTime() + 2 * 60 * 60 * 1000);
-
-    if (now < eventStart || now > eventEnd) {
+    if (!isScheduleActive(event.schedules)) {
       return NextResponse.json(
         {
           error: "Attendance can only be started during the event time window.",

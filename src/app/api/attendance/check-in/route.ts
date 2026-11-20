@@ -3,6 +3,8 @@ import { getUserFromToken } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { validateAttendanceToken } from "@/lib/attendance-session";
 
+import { isScheduleActive } from "@/lib/event-schedule";
+
 export const runtime = "nodejs";
 
 // Check that the request originated from the same application.
@@ -67,10 +69,8 @@ export async function POST(request: Request) {
     // 4. Confirm that the event exists.
     const event = await prisma.event.findUnique({
       where: { id: eventId },
-      select: {
-        id: true,
-        title: true,
-        date: true,
+      include: {
+        schedules: true,
       },
     });
 
@@ -79,11 +79,7 @@ export async function POST(request: Request) {
     }
 
     // 5. Enforce the event's attendance time window.
-    const now = Date.now();
-    const eventStart = new Date(event.date).getTime();
-    const eventEnd = eventStart + 2 * 60 * 60 * 1000;
-
-    if (now < eventStart || now > eventEnd) {
+    if (!isScheduleActive(event.schedules)) {
       return NextResponse.json(
         { error: "Attendance is not available for this event right now." },
         { status: 400 },

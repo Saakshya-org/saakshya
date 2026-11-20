@@ -218,7 +218,7 @@ export default function AttendancePage() {
       setError("");
       setSuccess("");
 
-      const response = await fetch("/api/attendance/start", {
+      const response = await fetch("/api/attendance", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
