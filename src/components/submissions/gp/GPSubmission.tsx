@@ -134,13 +134,13 @@ export default function GPSubmission({ category }: GPSubmissionProps) {
       }
 
       // Certificate
-      data.certificate.forEach((file) => {
+      data.certificate.forEach((file: File) => {
         formData.append("certificate", file);
       });
 
       // Supporting documents
       if (Array.isArray(data.supportingDocuments)) {
-        data.supportingDocuments.forEach((file) => {
+        data.supportingDocuments.forEach((file: File) => {
           if (file instanceof File) {
             formData.append("supportingDocuments", file);
           }
@@ -148,7 +148,7 @@ export default function GPSubmission({ category }: GPSubmissionProps) {
       }
 
       // Activity photos
-      data.activityPhotos.forEach((file) => {
+      data.activityPhotos.forEach((file: File) => {
         formData.append("activityPhotos", file);
       });
 

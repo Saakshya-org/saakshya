@@ -6,7 +6,7 @@ import { getUserFromToken } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 
 import { createEventSchema } from "@/lib/validations/create-event-schema";
-import { CS_CLUBS, GP_CLUBS } from "@/lib/event/event-config";
+import { getEventSOPAllocation } from "@/lib/event/event-config";
 
 export const dynamic = "force-dynamic";
 
@@ -112,10 +112,7 @@ export async function POST(request: Request) {
     const user = await getUserFromToken();
 
     if (!user) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 },
-      );
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     if (user.role !== "CLUB") {
@@ -127,7 +124,6 @@ export async function POST(request: Request) {
 
     // 2. Get the club's actual database record
 
-    
     const club = await prisma.user.findUnique({
       where: { id: user.id },
       select: {
@@ -157,7 +153,6 @@ export async function POST(request: Request) {
 
     // Event type is determined by the club's database classification.
     const eventType = club.clubType;
-
 
     // 3. Read multipart form data
 
@@ -218,6 +213,46 @@ export async function POST(request: Request) {
     }
 
     const data = validation.data;
+    // Calculate CS Hours using the club's database classification.
+    // The event's start date determines the working-day allocation.
+    const eventDay = new Date(`${data.startDate}T00:00:00.000Z`).getUTCDay();
+
+    const isWorkingDay = eventDay >= 1 && eventDay <= 5;
+    const isCSClub = club.clubType === "CS";
+
+    const eventAllocation = getEventSOPAllocation(
+      data.eventCategory,
+      isWorkingDay,
+      isCSClub,
+    );
+
+    // Determine whether this event needs a CS Hours approval request.
+    const hasStandardHours = eventAllocation.hours !== null;
+
+    const isManualChangeRequest =
+      isCSClub && hasStandardHours && data.requestCSHoursChange;
+
+    const isNonStandardRequest =
+      isCSClub && !hasStandardHours && data.eventCategory !== "Donation Drive";
+
+    const requiresCSHoursApproval =
+      isCSClub &&
+      (eventAllocation.requiresSALApproval ||
+        isManualChangeRequest ||
+        isNonStandardRequest ||
+        data.eventCategory === "Donation Drive");
+
+    if (isManualChangeRequest || isNonStandardRequest) {
+      if (!data.requestedCSHours || !data.csHoursChangeReason?.trim()) {
+        return NextResponse.json(
+          {
+            error:
+              "Requested CS Hours and a reason are required for this approval request.",
+          },
+          { status: 400 },
+        );
+      }
+    }
 
     // 5. Validate files independently of the frontend
 
@@ -289,9 +324,7 @@ export async function POST(request: Request) {
     }
 
     const numberOfDays =
-      Math.round(
-        (endDate.getTime() - startDate.getTime()) / 86400000,
-      ) + 1;
+      Math.round((endDate.getTime() - startDate.getTime()) / 86400000) + 1;
 
     if (numberOfDays > 366) {
       return NextResponse.json(
@@ -324,10 +357,10 @@ export async function POST(request: Request) {
 
     const donations = data.donationCategories
       .filter(
-        (category): category is keyof typeof DONATION_CATEGORY_MAP =>
+        (category: string): category is keyof typeof DONATION_CATEGORY_MAP =>
           category in DONATION_CATEGORY_MAP,
       )
-      .map((category) => ({
+      .map((category: keyof typeof DONATION_CATEGORY_MAP) => ({
         category: DONATION_CATEGORY_MAP[category],
         quantity: data.donationQuantities[category],
       }));
@@ -382,15 +415,12 @@ export async function POST(request: Request) {
 
         // Legacy fields retained for existing application features.
         date: startDate,
-        location:
-          data.venue ||
-          data.meetingLink ||
-          "Online event",
+        location: data.venue || data.meetingLink || "Online event",
 
         clubId: user.id,
         type: eventType,
 
-        eventMode: EVENT_MODES[data.eventMode],
+        eventMode: EVENT_MODES[data.eventMode as keyof typeof EVENT_MODES],
         startDate,
         endDate,
         oneDayEvent: data.oneDayEvent,
@@ -408,17 +438,23 @@ export async function POST(request: Request) {
         eligibleYears: data.eligibleYears,
         allUniversityStudents: data.allUniversityStudents,
 
-        // CS hours are not assigned from browser-submitted values.
-        // Authoritative allocation will be implemented separately.
-        csHours: null,
-        requestCSHoursChange: data.requestCSHoursChange,
-        requestedCSHours: data.requestCSHoursChange
-          ? data.requestedCSHours ?? null
-          : null,
-        csHoursChangeReason: data.requestCSHoursChange
-          ? data.csHoursChangeReason || null
-          : null,
-        csHoursRequestStatus: data.requestCSHoursChange
+        // Server-calculated CS Hours allocation.
+        csHours: isCSClub ? eventAllocation.hours : null,
+
+        // Keep the manual-change flag separate from automatic approval requests.
+        requestCSHoursChange: isManualChangeRequest,
+
+        requestedCSHours:
+          isManualChangeRequest || isNonStandardRequest
+            ? (data.requestedCSHours ?? null)
+            : null,
+
+        csHoursChangeReason:
+          isManualChangeRequest || isNonStandardRequest
+            ? data.csHoursChangeReason?.trim() || null
+            : null,
+
+        csHoursRequestStatus: requiresCSHoursApproval
           ? "PENDING"
           : "NOT_REQUIRED",
 
@@ -435,21 +471,25 @@ export async function POST(request: Request) {
         },
 
         donationCollectionSlots: {
-          create: data.donationCollectionSlots.map((slot) => ({
-            date: parseDateOnly(slot.date),
-            startTime: slot.startTime,
-            endTime: slot.endTime,
-          })),
+          create: data.donationCollectionSlots.map(
+            (slot: { date: string; startTime: string; endTime: string }) => ({
+              date: parseDateOnly(slot.date),
+              startTime: slot.startTime,
+              endTime: slot.endTime,
+            }),
+          ),
         },
 
         ngoVisitIncluded: data.ngoVisitIncluded,
 
         ngoVisitSlots: {
-          create: data.ngoVisitSlots.map((slot) => ({
-            date: parseDateOnly(slot.date),
-            startTime: slot.startTime,
-            endTime: slot.endTime,
-          })),
+          create: data.ngoVisitSlots.map(
+            (slot: { date: string; startTime: string; endTime: string }) => ({
+              date: parseDateOnly(slot.date),
+              startTime: slot.startTime,
+              endTime: slot.endTime,
+            }),
+          ),
         },
 
         additionalBenefits: data.additionalBenefits || null,
@@ -489,13 +529,12 @@ export async function POST(request: Request) {
         `${randomUUID()}-${sanitizeFileName(file.name)}`,
       ].join("/");
 
-      const { data: uploaded, error: uploadError } =
-        await supabase.storage
-          .from(EVENT_BUCKET)
-          .upload(filePath, Buffer.from(await file.arrayBuffer()), {
-            contentType: file.type,
-            upsert: false,
-          });
+      const { data: uploaded, error: uploadError } = await supabase.storage
+        .from(EVENT_BUCKET)
+        .upload(filePath, Buffer.from(await file.arrayBuffer()), {
+          contentType: file.type,
+          upsert: false,
+        });
 
       if (uploadError) {
         throw new Error(`File upload failed: ${uploadError.message}`);
@@ -563,9 +602,42 @@ export async function POST(request: Request) {
 }
 
 // ============================================================
-// GET: FETCH EVENTS
+// GET: FETCH EVENTS WITH POSTER URLS
 // Existing registration and attendance consumers are preserved.
 // ============================================================
+
+async function attachPosterUrls<T extends {
+  documents: { storagePath: string }[];
+}>(events: T[]) {
+  return Promise.all(
+    events.map(async (event) => {
+      const poster = event.documents[0];
+
+      if (!poster) {
+        const { documents, ...eventData } = event;
+        return {
+          ...eventData,
+          posterUrl: null,
+        };
+      }
+
+      const { data, error } = await supabase.storage
+        .from(EVENT_BUCKET)
+        .createSignedUrl(poster.storagePath, 3600);
+
+      if (error) {
+        console.error("Failed to generate poster URL:", error);
+      }
+
+      const { documents, ...eventData } = event;
+
+      return {
+        ...eventData,
+        posterUrl: data?.signedUrl ?? null,
+      };
+    })
+  );
+}
 
 export async function GET() {
   try {
@@ -578,21 +650,40 @@ export async function GET() {
       );
     }
 
+    const eventQuery = {
+      include: {
+        documents: {
+          where: {
+            fileType: "POSTER" as const,
+          },
+          select: {
+            storagePath: true,
+          },
+          take: 1,
+        },
+      },
+      orderBy: {
+        date: "asc" as const,
+      },
+    };
+
     if (user.role === "CLUB") {
       const events = await prisma.event.findMany({
+        ...eventQuery,
         where: { clubId: user.id },
-        orderBy: { date: "asc" },
       });
 
-      return NextResponse.json({ events });
+      const eventsWithPosters = await attachPosterUrls(events);
+
+      return NextResponse.json({ events: eventsWithPosters });
     }
 
     if (user.role === "STUDENT") {
-      const events = await prisma.event.findMany({
-        orderBy: { date: "asc" },
-      });
+      const events = await prisma.event.findMany(eventQuery);
 
-      return NextResponse.json({ events });
+      const eventsWithPosters = await attachPosterUrls(events);
+
+      return NextResponse.json({ events: eventsWithPosters });
     }
 
     return NextResponse.json(

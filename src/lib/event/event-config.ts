@@ -386,43 +386,105 @@ export type EventAllocationInput = {
   sdgGameCount?: number;
 };
 
+export type EventSOPAllocation = {
+  hours: number | null;
+  requiresSALApproval: boolean;
+};
+
+export function getEventSOPAllocation(
+  category: string,
+  isWorkingDay: boolean,
+  isCSClub: boolean,
+  sdgGameCount = 1,
+): EventSOPAllocation {
+  if (!isCSClub) {
+    return {
+      hours: null,
+      requiresSALApproval: false,
+    };
+  }
+
+  // External / off-campus activities
+  if (
+    EXTERNAL_EVENT_CATEGORIES.includes(
+      category as (typeof EXTERNAL_EVENT_CATEGORIES)[number],
+    )
+  ) {
+    return {
+      hours: isWorkingDay
+        ? EXTERNAL_EVENT_HOURS.WORKING_DAY
+        : EXTERNAL_EVENT_HOURS.NON_WORKING_DAY,
+      requiresSALApproval: true,
+    };
+  }
+
+  // Donation hours are calculated separately after verification.
+  if (category === "Donation Drive") {
+    return {
+      hours: null,
+      requiresSALApproval: true,
+    };
+  }
+
+  // Match the Create Event dropdown labels with SOP activities.
+  const categoryToActivity: Record<string, string> = {
+    Seminar: "SEMINAR",
+    "Seminar / Awareness Session": "SEMINAR",
+    Quiz: "QUIZ",
+    "SDG Game": "SDG_GAME",
+    "SDG-Based Game": "SDG_GAME",
+    "Plantation Drive": "PLANTATION",
+    "Cleanliness Drive": "CLEANLINESS",
+    "Meditation / Yoga / Wellness": "WELLNESS",
+    "Film Screening": "FILM_SCREENING",
+    "Group Discussion / Debate": "GROUP_DISCUSSION",
+  };
+
+  const activityId = categoryToActivity[category];
+
+  if (!activityId) {
+    return {
+      hours: null,
+      requiresSALApproval: true,
+    };
+  }
+
+  const activity = CS_HOURS_ACTIVITIES.find(
+    (item) => item.id === activityId,
+  );
+
+  if (!activity) {
+    return {
+      hours: null,
+      requiresSALApproval: true,
+    };
+  }
+
+  const hours =
+    "perUnit" in activity && activity.perUnit
+      ? activity.hours * Math.max(1, sdgGameCount)
+      : activity.hours;
+
+  return {
+    hours,
+    requiresSALApproval:
+      "requiresSALApproval" in activity &&
+      activity.requiresSALApproval === true,
+  };
+}
+
 export function calculateCSHours({
   category,
   isWorkingDay,
   isCSClub,
   sdgGameCount = 1,
 }: EventAllocationInput): number | null {
-  if (!isCSClub) {
-    return null;
-  }
-
-  if (
-    EXTERNAL_EVENT_CATEGORIES.includes(
-      category as (typeof EXTERNAL_EVENT_CATEGORIES)[number],
-    )
-  ) {
-    return isWorkingDay
-      ? EXTERNAL_EVENT_HOURS.WORKING_DAY
-      : EXTERNAL_EVENT_HOURS.NON_WORKING_DAY;
-  }
-
-  if (category === "Donation Drive") {
-    return null;
-  }
-
-  const activity = CS_HOURS_ACTIVITIES.find((item) => {
-    return item.label === category;
-  });
-
-  if (!activity) {
-    return null;
-  }
-
-  if ("perUnit" in activity && activity.perUnit) {
-    return activity.hours * Math.max(1, sdgGameCount);
-  }
-
-  return activity.hours;
+  return getEventSOPAllocation(
+    category,
+    isWorkingDay,
+    isCSClub,
+    sdgGameCount,
+  ).hours;
 }
 
 // ============================================================

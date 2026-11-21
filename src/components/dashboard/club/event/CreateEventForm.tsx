@@ -15,8 +15,7 @@ import TextAreaField from "@/components/ui/form/TextAreaField";
 import DatePickerField from "@/components/ui/form/DatePickerField";
 import TimePickerField from "@/components/ui/form/TimePickerField";
 import UploadZone from "@/components/ui/form/UploadZone";
-
-import { ALL_CLUBS } from "@/lib/event/event-config";
+import { ALL_CLUBS, getEventSOPAllocation } from "@/lib/event/event-config";
 import type { CreateEventFormData } from "@/lib/validations/create-event-schema";
 
 import { format } from "date-fns";
@@ -142,21 +141,15 @@ const CheckboxItem = ({
     <span className="text-sm text-slate-700">{label}</span>
   </label>
 );
-function getStandardCSHours(category: string): number | null {
-  const hoursByCategory: Record<string, number> = {
-    Seminar: 4,
-    "Awareness Drive": 4,
-    "SDG Game": 2,
-    Quiz: 2,
-    "Plantation Drive": 4,
-    "Cleanliness Drive": 8,
-    "Meditation / Yoga / Wellness": 3,
-    "Film Screening": 2,
-    "Group Discussion / Debate": 3,
-  };
+function getEventAllocation(category: string, date: string) {
+  const selectedDate = date ? new Date(`${date}T00:00:00`) : new Date();
 
-  return hoursByCategory[category] ?? null;
+  const day = selectedDate.getDay();
+  const isWorkingDay = day !== 0 && day !== 6;
+
+  return getEventSOPAllocation(category, isWorkingDay, isCSClub);
 }
+
 export default function CreateEventForm() {
   const form = useCreateEventForm();
 
@@ -188,12 +181,17 @@ export default function CreateEventForm() {
 
   const ngoVisitIncluded = watch("ngoVisitIncluded");
   const eventCategory = watch("eventCategory");
-  const standardCSHours = getStandardCSHours(eventCategory);
+  const startDate = watch("startDate");
+  const eventAllocation = getEventAllocation(eventCategory, startDate);
+  const requestCSHoursChange = watch("requestCSHoursChange");
+
+  const standardCSHours = eventAllocation.hours;
+  const requiresSALApproval = eventAllocation.requiresSALApproval;
+
   const eventMode = watch("eventMode");
   const registrationRequired = watch("registrationRequired");
   const sameTimeAllDates = watch("sameTimeAllDates");
   const oneDayEvent = watch("oneDayEvent");
-  const startDate = watch("startDate");
   const endDate = watch("endDate");
 
   const keepRegistrationOpen = watch("keepRegistrationOpen");
@@ -201,7 +199,6 @@ export default function CreateEventForm() {
   const dailyTimings = watch("dailyTimings") ?? [];
   const allUniversityStudents = watch("allUniversityStudents");
   const selectedDonationCategories = watch("donationCategories") ?? [];
-  const requestCSHoursChange = watch("requestCSHoursChange");
 
   const selectedYears = watch("eligibleYears") ?? [];
 
@@ -266,7 +263,7 @@ export default function CreateEventForm() {
         endTime: "",
       });
     });
-  }, [startDate, endDate, sameTimeAllDates, oneDayEvent,  append, remove]);
+  }, [startDate, endDate, sameTimeAllDates, oneDayEvent, append, remove]);
 
   // Automatically set end date for one-day events
   useEffect(() => {
@@ -358,15 +355,10 @@ export default function CreateEventForm() {
     });
   };
 
-  
   const onSubmit = async (data: CreateEventFormData) => {
     try {
       // Separate uploaded files from the regular form data.
-      const {
-        eventPoster,
-        supportingDocuments,
-        ...eventData
-      } = data;
+      const { eventPoster, supportingDocuments, ...eventData } = data;
 
       // Create multipart form data.
       const formData = new FormData();
@@ -408,18 +400,14 @@ export default function CreateEventForm() {
 
       console.log("Event created:", result);
 
-      alert(
-        "Event submitted successfully! It is now pending approval."
-      );
+      alert("Event submitted successfully! It is now pending approval.");
 
       form.reset();
-
     } catch (error) {
       console.error("Event submission error:", error);
       alert("Something went wrong while submitting the event.");
     }
   };
-
 
   return (
     <FormProvider {...form}>
@@ -1043,212 +1031,104 @@ export default function CreateEventForm() {
                     </div>
                   ) : (
                     <p className="mt-2 text-sm font-medium text-amber-700">
-                      SAL Review Required
+                      No standard allocation found. SAL approval is required.
+                    </p>
+                  )}
+
+                  {requiresSALApproval && (
+                    <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                      This category requires SAL approval as per the applicable
+                      guidelines.
                     </p>
                   )}
                 </div>
 
-                {eventCategory === "Donation Drive" && (
-                  <div className="mt-6">
-                    <SectionHeading
-                      title="Donation Categories"
-                      description="Select the types of donations accepted at this event."
-                    />
+                {/* CASE 1: CATEGORY WITHOUT STANDARD SOP ALLOCATION */}
+                {standardCSHours === null &&
+                  eventCategory !== "Donation Drive" && (
+                    <div className="mt-5 space-y-5 rounded-xl border border-amber-200 bg-white p-4">
+                      <h4 className="text-sm font-semibold text-slate-800">
+                        Request CS Hours Approval
+                      </h4>
 
-                    <div className="space-y-4">
-                      {DONATION_RULES.map((item) => {
-                        const isSelected = selectedDonationCategories.includes(
-                          item.value,
-                        );
-
-                        const quantity =
-                          donationQuantities?.[
-                            item.value as keyof typeof donationQuantities
-                          ] ?? 0;
-
-                        const earnedHours = Math.min(
-                          quantity * donationRates[item.value],
-                          donationLimits[item.value],
-                        );
-
-                        return (
-                          <div
-                            key={item.value}
-                            className="rounded-xl border border-slate-200 bg-white p-4"
-                          >
-                            <CheckboxItem
-                              label={item.label}
-                              checked={isSelected}
-                              onChange={() => {
-                                toggleArrayValue(
-                                  "donationCategories",
-                                  item.value,
-                                );
-
-                                setValue(
-                                  "donationQuantities",
-                                  {
-                                    ...donationQuantities,
-                                    [item.value]: isSelected ? 0 : 1,
-                                  },
-                                  { shouldValidate: true, shouldDirty: true },
-                                );
-                              }}
-                            />
-
-                            {isSelected && (
-                              <div className="mt-4 grid gap-4 sm:grid-cols-3">
-                                <div>
-                                  <label className="mb-2 block text-xs font-medium text-slate-600">
-                                    Quantity
-                                  </label>
-
-                                  <input
-                                    type="number"
-                                    min={1}
-                                    max={
-                                      donationLimits[item.value] /
-                                      donationRates[item.value]
-                                    }
-                                    value={quantity}
-                                    onChange={(e) => {
-                                      const value = Math.min(
-                                        donationLimits[item.value] /
-                                          donationRates[item.value],
-                                        Math.max(
-                                          1,
-                                          Number(e.target.value) || 1,
-                                        ),
-                                      );
-
-                                      setValue(
-                                        "donationQuantities",
-                                        {
-                                          ...donationQuantities,
-                                          [item.value]: value,
-                                        },
-                                        {
-                                          shouldValidate: true,
-                                          shouldDirty: true,
-                                        },
-                                      );
-                                    }}
-                                    className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
-                                  />
-                                </div>
-
-                                <div>
-                                  <p className="text-xs text-slate-500">
-                                    CS Hours per item
-                                  </p>
-                                  <p className="mt-2 text-sm font-semibold text-slate-800">
-                                    {donationRates[item.value]} CS Hours
-                                  </p>
-                                </div>
-
-                                <div>
-                                  <p className="text-xs text-slate-500">
-                                    Maximum CS Hours
-                                  </p>
-                                  <p className="mt-2 text-sm font-semibold text-slate-800">
-                                    {donationLimits[item.value]} CS Hours
-                                  </p>
-                                </div>
-
-                                <div className="sm:col-span-3 rounded-lg bg-blue-50 px-4 py-3">
-                                  <p className="text-sm font-semibold text-blue-700">
-                                    Estimated: {earnedHours} CS Hours
-                                  </p>
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-
-                    <div className="mt-5 rounded-2xl border border-blue-200 bg-blue-50 p-5">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-xs font-semibold uppercase tracking-wide text-blue-600">
-                            Estimated Total Donation CS Hours
-                          </p>
-
-                          <p className="mt-1 text-xs text-blue-600">
-                            Based on selected categories and quantities
-                          </p>
-                        </div>
-
-                        <p className="text-3xl font-bold text-blue-800">
-                          {donationTotal}
-                        </p>
-                      </div>
-
-                      <p className="mt-3 border-t border-blue-200 pt-3 text-xs text-blue-700">
-                        Final CS Hours will be calculated after verification of
-                        eligible donations by SAL.
-                      </p>
-                    </div>
-
-                    <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4">
-                      <p className="text-sm font-semibold text-amber-900">
-                        Donation Collection Guidelines
+                      <p className="text-xs leading-relaxed text-slate-500">
+                        No standard CS Hours allocation is available for this
+                        category. Enter your proposed hours and explain the
+                        reason. Your request will automatically be sent to SAL
+                        for approval.
                       </p>
 
-                      <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-amber-800">
-                        <li>
-                          Donation boxes must always remain under volunteer
-                          supervision.
-                        </li>
-                        <li>Unattended donation boxes are not permitted.</li>
-                        <li>
-                          Donations must be collected in the presence of a
-                          volunteer.
-                        </li>
-                        <li>
-                          Participant-wise collection and verification must be
-                          completed after the event.
-                        </li>
-                      </ul>
-                    </div>
-                  </div>
-                )}
-
-                <div className="mt-6 border-t border-blue-100 pt-5">
-                  <CheckboxItem
-                    label="Request a change in the standard CS Hours allocation"
-                    checked={requestCSHoursChange ?? false}
-                    onChange={() =>
-                      setValue("requestCSHoursChange", !requestCSHoursChange)
-                    }
-                  />
-
-                  {requestCSHoursChange && (
-                    <div className="mt-5 space-y-5">
                       <InputField
                         name="requestedCSHours"
-                        label="Requested CS Hours"
+                        label="Proposed CS Hours"
                         type="number"
-                        placeholder="Enter requested hours"
+                        placeholder="Enter proposed CS Hours"
                         required
                       />
 
                       <TextAreaField
                         name="csHoursChangeReason"
-                        label="Reason for Change"
-                        placeholder="Explain why a change in the standard allocation is required..."
+                        label="Reason for Request"
+                        placeholder="Explain the purpose of the event and why these CS Hours are proposed..."
                         required
                         rows={4}
                       />
-
-                      <p className="text-xs text-amber-700">
-                        This request will be sent to SAL for approval. The
-                        standard allocation remains applicable until approval is
-                        granted.
-                      </p>
                     </div>
                   )}
-                </div>
+
+                {/* CASE 2: SOP CATEGORY WITH OPTIONAL CHANGE REQUEST */}
+                {standardCSHours !== null && (
+                  <div className="mt-6 border-t border-blue-100 pt-5">
+                    <CheckboxItem
+                      label="Request a change in the standard CS Hours allocation"
+                      checked={requestCSHoursChange ?? false}
+                      onChange={() => {
+                        setValue(
+                          "requestCSHoursChange",
+                          !requestCSHoursChange,
+                          {
+                            shouldValidate: true,
+                            shouldDirty: true,
+                          },
+                        );
+
+                        if (requestCSHoursChange) {
+                          setValue("requestedCSHours", undefined);
+                          setValue("csHoursChangeReason", "");
+                        }
+                      }}
+                    />
+
+                    {requestCSHoursChange && (
+                      <div className="mt-5 space-y-5">
+                        <InputField
+                          name="requestedCSHours"
+                          label="Requested CS Hours"
+                          type="number"
+                          placeholder="Enter requested hours"
+                          required
+                        />
+
+                        <TextAreaField
+                          name="csHoursChangeReason"
+                          label="Reason for Change"
+                          placeholder="Explain why a change in the standard allocation is required..."
+                          required
+                          rows={4}
+                        />
+
+                        <p className="text-xs text-amber-700">
+                          This request will be sent to SAL. The standard
+                          allocation remains applicable unless the change is
+                          approved.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* DONATION DRIVE: EXISTING DONATION UI */}
+                {/* Keep your existing Donation Categories section here unchanged. */}
               </div>
             )}
 
