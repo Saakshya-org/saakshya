@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Search,
   Filter,
@@ -9,7 +10,6 @@ import {
   XCircle,
   FileText,
   Eye,
-  X,
   Download,
   HeartHandshake,
   Award,
@@ -19,10 +19,44 @@ import {
   RefreshCw,
   ChevronRight,
   ClipboardList,
+  X,
 } from "lucide-react";
 
 type Category = "CS" | "GP";
-type Status = "PENDING" | "APPROVED" | "REJECTED" | "NEEDS_REVISION";
+type Status =
+  | "PENDING"
+  | "APPROVED"
+  | "REJECTED"
+  | "NEEDS_REVISION";
+
+interface ApiFile {
+  id: number;
+  fileType: string;
+  originalName: string;
+  mimeType: string;
+  size: number;
+  uploadedAt: string;
+}
+
+interface ApiSubmission {
+  id: number;
+  category: Category;
+  gpSubCategory?: string | null;
+  title: string;
+  description: string;
+  details: Record<string, unknown>;
+  status: Status;
+  mentorFeedback?: string | null;
+  submittedAt: string;
+  reviewedAt?: string | null;
+  student: {
+    id: number;
+    name: string;
+    rollNumber?: string | null;
+    email: string;
+  };
+  files: ApiFile[];
+}
 
 interface Submission {
   id: number;
@@ -35,101 +69,12 @@ interface Submission {
   subCategory?: string;
   submittedAt: string;
   activityDate: string;
-  claimedHours: number;
+  claimedHours: number | null;
   description: string;
   status: Status;
   feedback?: string;
-  documents: string[];
+  documents: ApiFile[];
 }
-
-const initialSubmissions: Submission[] = [
-  {
-    id: 1,
-    student: "Aarav Sharma",
-    rollNo: "221001",
-    email: "aarav@example.com",
-    title: "Community Teaching Initiative",
-    organization: "Prayatn NGO",
-    category: "CS",
-    submittedAt: "18 Nov 2026",
-    activityDate: "12 Nov 2026",
-    claimedHours: 8,
-    description:
-      "Participated in a community teaching initiative focused on providing basic education to underprivileged children. Assisted students with English and Mathematics.",
-    status: "PENDING",
-    documents: ["Participation_Certificate.pdf", "Activity_Photos.pdf"],
-  },
-  {
-    id: 2,
-    student: "Riya Mehta",
-    rollNo: "221045",
-    email: "riya@example.com",
-    title: "Google Cloud Certification",
-    organization: "Google Cloud",
-    category: "GP",
-    subCategory: "Upskilling",
-    submittedAt: "17 Nov 2026",
-    activityDate: "10 Nov 2026",
-    claimedHours: 5,
-    description:
-      "Successfully completed a professional certification course covering cloud fundamentals and core Google Cloud services.",
-    status: "PENDING",
-    documents: ["Google_Certificate.pdf"],
-  },
-  {
-    id: 3,
-    student: "Karan Verma",
-    rollNo: "221078",
-    email: "karan@example.com",
-    title: "Blood Donation Camp",
-    organization: "Rotary Club",
-    category: "CS",
-    submittedAt: "16 Nov 2026",
-    activityDate: "08 Nov 2026",
-    claimedHours: 4,
-    description:
-      "Volunteered during a blood donation camp and helped with participant registration and event coordination.",
-    status: "APPROVED",
-    feedback: "Verified successfully.",
-    documents: ["Blood_Donation_Certificate.pdf"],
-  },
-  {
-    id: 4,
-    student: "Ananya Gupta",
-    rollNo: "221102",
-    email: "ananya@example.com",
-    title: "Inter-University Basketball",
-    organization: "University Sports Council",
-    category: "GP",
-    subCategory: "Sports",
-    submittedAt: "15 Nov 2026",
-    activityDate: "05 Nov 2026",
-    claimedHours: 6,
-    description:
-      "Represented the university in an inter-university basketball tournament.",
-    status: "NEEDS_REVISION",
-    feedback: "Please upload the official participation certificate.",
-    documents: ["Tournament_Photo.pdf"],
-  },
-  {
-    id: 5,
-    student: "Dev Malhotra",
-    rollNo: "221130",
-    email: "dev@example.com",
-    title: "Technical Workshop",
-    organization: "IEEE Student Chapter",
-    category: "GP",
-    subCategory: "Technical",
-    submittedAt: "14 Nov 2026",
-    activityDate: "02 Nov 2026",
-    claimedHours: 3,
-    description:
-      "Attended a technical workshop on emerging technologies and practical applications.",
-    status: "REJECTED",
-    feedback: "The submitted document does not establish participation.",
-    documents: ["Workshop_Document.pdf"],
-  },
-];
 
 const statusConfig: Record<
   Status,
@@ -156,6 +101,96 @@ const statusConfig: Record<
     dot: "bg-blue-500",
   },
 };
+
+function formatDate(value: unknown): string {
+  if (!value) return "Not provided";
+
+  const date = new Date(String(value));
+
+  if (Number.isNaN(date.getTime())) return String(value);
+
+  return date.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function getString(
+  details: Record<string, unknown>,
+  ...keys: string[]
+): string {
+  for (const key of keys) {
+    const value = details[key];
+
+    if (
+      value !== undefined &&
+      value !== null &&
+      String(value).trim() !== ""
+    ) {
+      return String(value);
+    }
+  }
+
+  return "";
+}
+
+function mapSubmission(item: ApiSubmission): Submission {
+  const details = item.details ?? {};
+
+  const organization = getString(details, "organization");
+
+  const activityDate =
+    getString(details, "startDate", "activityDate") ||
+    getString(details, "endDate");
+
+  const rawHours = details.hours;
+  const parsedHours =
+    rawHours !== undefined && rawHours !== null
+      ? Number(rawHours)
+      : null;
+
+  const claimedHours =
+    item.category === "CS" &&
+    parsedHours !== null &&
+    Number.isFinite(parsedHours)
+      ? parsedHours
+      : null;
+
+  const subCategory =
+    item.category === "GP"
+      ? (
+          item.gpSubCategory ||
+          getString(details, "activityType", "otherActivityType")
+        )
+          .replaceAll("_", " ")
+          .toLowerCase()
+          .replace(/\b\w/g, (letter) => letter.toUpperCase())
+      : getString(details, "category", "otherCategory");
+
+  return {
+    id: item.id,
+    student: item.student.name,
+    rollNo: item.student.rollNumber || "Roll number not available",
+    email: item.student.email,
+    title:
+      item.title ||
+      getString(details, "activityName", "activityTitle") ||
+      "Untitled submission",
+    organization: organization || "Not provided",
+    category: item.category,
+    subCategory: subCategory || undefined,
+    submittedAt: formatDate(item.submittedAt),
+    activityDate: activityDate
+      ? formatDate(activityDate)
+      : "Not provided",
+    claimedHours,
+    description: item.description || "No description provided.",
+    status: item.status,
+    feedback: item.mentorFeedback || "",
+    documents: item.files || [],
+  };
+}
 
 function StatusBadge({ status }: { status: Status }) {
   const config = statusConfig[status];
@@ -205,9 +240,7 @@ function StatCard({
 }
 
 export default function MentorReviewPage() {
-  const [submissions, setSubmissions] =
-    useState<Submission[]>(initialSubmissions);
-
+  const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [selectedSubmission, setSelectedSubmission] =
     useState<Submission | null>(null);
 
@@ -215,7 +248,56 @@ export default function MentorReviewPage() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("ALL");
   const [feedback, setFeedback] = useState("");
+
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [actionError, setActionError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [openingFileId, setOpeningFileId] = useState<number | null>(null);
+
+  const fetchSubmissions = useCallback(async () => {
+    setLoading(true);
+    setLoadError("");
+
+    try {
+      const response = await fetch("/api/mentor/submissions", {
+        method: "GET",
+        cache: "no-store",
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.error || data.message || "Unable to load submissions.",
+        );
+      }
+
+      const apiSubmissions: ApiSubmission[] = data.submissions || [];
+
+      const mapped = apiSubmissions.map(mapSubmission);
+
+      setSubmissions(mapped);
+
+      setSelectedSubmission((current) => {
+        if (!current) return null;
+
+        return mapped.find((item) => item.id === current.id) || null;
+      });
+    } catch (error) {
+      setLoadError(
+        error instanceof Error
+          ? error.message
+          : "Something went wrong while loading submissions.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchSubmissions();
+  }, [fetchSubmissions]);
 
   const counts = useMemo(
     () => ({
@@ -250,36 +332,106 @@ export default function MentorReviewPage() {
     });
   }, [submissions, search, activeTab, category]);
 
-  const handleReview = (status: Status) => {
-    if (!selectedSubmission) return;
+  const handleReview = async (status: Status) => {
+    if (!selectedSubmission || saving) return;
 
     if (status !== "APPROVED" && !feedback.trim()) {
-      setActionError("Please provide feedback before submitting this decision.");
+      setActionError(
+        "Please provide feedback before submitting this decision.",
+      );
       return;
     }
 
-    const updatedSubmission = {
-      ...selectedSubmission,
-      status,
-      feedback: feedback.trim() || "Approved by mentor.",
-    };
-
-    setSubmissions((previous) =>
-      previous.map((submission) =>
-        submission.id === selectedSubmission.id
-          ? updatedSubmission
-          : submission,
-      ),
-    );
-
-    setSelectedSubmission(null);
-    setFeedback("");
+    setSaving(true);
     setActionError("");
+
+    try {
+      const response = await fetch(
+        `/api/mentor/submissions/${selectedSubmission.id}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            status,
+            mentorFeedback: feedback.trim(),
+          }),
+        },
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.error || data.message || "Unable to save your decision.",
+        );
+      }
+
+      setSelectedSubmission(null);
+      setFeedback("");
+
+      await fetchSubmissions();
+    } catch (error) {
+      setActionError(
+        error instanceof Error
+          ? error.message
+          : "Something went wrong while saving your decision.",
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   const openReview = (submission: Submission) => {
     setSelectedSubmission(submission);
     setFeedback(submission.feedback || "");
+    setActionError("");
+  };
+
+  const openDocument = async (
+    submissionId: number,
+    file: ApiFile,
+  ) => {
+    if (openingFileId !== null) return;
+
+    setOpeningFileId(file.id);
+    setActionError("");
+
+    try {
+      const response = await fetch(
+        `/api/submissions/${submissionId}/files/${file.id}`,
+        {
+          method: "GET",
+          cache: "no-store",
+        },
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.url) {
+        throw new Error(
+          data.error || data.message || "Unable to open this document.",
+        );
+      }
+
+      window.open(data.url, "_blank", "noopener,noreferrer");
+    } catch (error) {
+      setActionError(
+        error instanceof Error
+          ? error.message
+          : "Unable to open this document.",
+      );
+    } finally {
+      setOpeningFileId(null);
+    }
+  };
+
+  const closeReview = () => {
+    if (saving) return;
+
+    setSelectedSubmission(null);
+    setFeedback("");
     setActionError("");
   };
 
@@ -305,18 +457,32 @@ export default function MentorReviewPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setSearch("");
-            setCategory("ALL");
-            setActiveTab("ALL");
-          }}
-          className="inline-flex items-center justify-center gap-2 self-start rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 sm:self-center"
-        >
-          <RefreshCw size={16} />
-          Reset filters
-        </button>
+        <div className="flex gap-2 self-start sm:self-center">
+          <button
+            type="button"
+            onClick={fetchSubmissions}
+            disabled={loading}
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
+          >
+            <RefreshCw
+              size={16}
+              className={loading ? "animate-spin" : ""}
+            />
+            Refresh
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setSearch("");
+              setCategory("ALL");
+              setActiveTab("ALL");
+            }}
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+          >
+            Reset filters
+          </button>
+        </div>
       </section>
 
       {/* Statistics */}
@@ -429,129 +595,161 @@ export default function MentorReviewPage() {
           </div>
         </div>
 
+        {/* Loading and error states */}
+        {loading && (
+          <div className="px-5 py-16 text-center text-sm text-slate-500">
+            <RefreshCw size={22} className="mx-auto mb-3 animate-spin" />
+            Loading submissions...
+          </div>
+        )}
+
+        {!loading && loadError && (
+          <div className="px-5 py-12 text-center">
+            <p className="font-semibold text-red-600">
+              Unable to load submissions
+            </p>
+            <p className="mt-2 text-sm text-slate-500">{loadError}</p>
+            <button
+              type="button"
+              onClick={fetchSubmissions}
+              className="mt-4 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+            >
+              Try again
+            </button>
+          </div>
+        )}
+
         {/* Table */}
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[850px] border-collapse text-left">
-            <thead className="bg-slate-50/80">
-              <tr>
-                {[
-                  "Student",
-                  "Activity Details",
-                  "Category",
-                  "Submitted On",
-                  "Status",
-                  "Action",
-                ].map((heading) => (
-                  <th
-                    key={heading}
-                    className="px-5 py-4 text-xs font-semibold uppercase tracking-wider text-slate-400"
-                  >
-                    {heading}
-                  </th>
-                ))}
-              </tr>
-            </thead>
+        {!loading && !loadError && (
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[850px] border-collapse text-left">
+                <thead className="bg-slate-50/80">
+                  <tr>
+                    {[
+                      "Student",
+                      "Activity Details",
+                      "Category",
+                      "Submitted On",
+                      "Status",
+                      "Action",
+                    ].map((heading) => (
+                      <th
+                        key={heading}
+                        className="px-5 py-4 text-xs font-semibold uppercase tracking-wider text-slate-400"
+                      >
+                        {heading}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
 
-            <tbody className="divide-y divide-slate-100">
-              {filteredSubmissions.map((submission) => (
-                <tr
-                  key={submission.id}
-                  className="transition hover:bg-blue-50/30"
-                >
-                  <td className="px-5 py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-bold text-blue-700">
-                        {submission.student
-                          .split(" ")
-                          .map((word) => word[0])
-                          .join("")
-                          .slice(0, 2)}
-                      </div>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredSubmissions.map((submission) => (
+                    <tr
+                      key={submission.id}
+                      className="transition hover:bg-blue-50/30"
+                    >
+                      <td className="px-5 py-4">
+                        <div className="flex items-center gap-3">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-bold text-blue-700">
+                            {submission.student
+                              .split(" ")
+                              .map((word) => word[0])
+                              .join("")
+                              .slice(0, 2)}
+                          </div>
 
-                      <div>
-                        <p className="whitespace-nowrap text-sm font-semibold text-slate-800">
-                          {submission.student}
+                          <div>
+                            <p className="whitespace-nowrap text-sm font-semibold text-slate-800">
+                              {submission.student}
+                            </p>
+                            <p className="mt-1 text-xs text-slate-400">
+                              {submission.rollNo}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td className="px-5 py-4">
+                        <p className="max-w-[230px] truncate text-sm font-semibold text-slate-800">
+                          {submission.title}
                         </p>
                         <p className="mt-1 text-xs text-slate-400">
-                          {submission.rollNo}
+                          {submission.organization}
                         </p>
-                      </div>
-                    </div>
-                  </td>
+                      </td>
 
-                  <td className="px-5 py-4">
-                    <p className="max-w-[230px] truncate text-sm font-semibold text-slate-800">
-                      {submission.title}
-                    </p>
-                    <p className="mt-1 text-xs text-slate-400">
-                      {submission.organization}
-                    </p>
-                  </td>
+                      <td className="px-5 py-4">
+                        <span
+                          className={`inline-flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
+                            submission.category === "CS"
+                              ? "bg-blue-50 text-blue-700"
+                              : "bg-violet-50 text-violet-700"
+                          }`}
+                        >
+                          {submission.category === "CS" ? (
+                            <HeartHandshake size={14} />
+                          ) : (
+                            <Award size={14} />
+                          )}
+                          {submission.category}
+                        </span>
+                      </td>
 
-                  <td className="px-5 py-4">
-                    <span
-                      className={`inline-flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
-                        submission.category === "CS"
-                          ? "bg-blue-50 text-blue-700"
-                          : "bg-violet-50 text-violet-700"
-                      }`}
-                    >
-                      {submission.category === "CS" ? (
-                        <HeartHandshake size={14} />
-                      ) : (
-                        <Award size={14} />
-                      )}
-                      {submission.category}
-                    </span>
-                  </td>
+                      <td className="whitespace-nowrap px-5 py-4 text-sm text-slate-500">
+                        {submission.submittedAt}
+                      </td>
 
-                  <td className="whitespace-nowrap px-5 py-4 text-sm text-slate-500">
-                    {submission.submittedAt}
-                  </td>
+                      <td className="px-5 py-4">
+                        <StatusBadge status={submission.status} />
+                      </td>
 
-                  <td className="px-5 py-4">
-                    <StatusBadge status={submission.status} />
-                  </td>
+                      <td className="px-5 py-4">
+                        <button
+                          type="button"
+                          onClick={() => openReview(submission)}
+                          className="inline-flex items-center gap-2 rounded-xl bg-blue-50 px-3.5 py-2 text-xs font-semibold text-blue-700 transition hover:bg-blue-100"
+                        >
+                          <Eye size={15} />
+                          Review
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
 
-                  <td className="px-5 py-4">
-                    <button
-                      type="button"
-                      onClick={() => openReview(submission)}
-                      className="inline-flex items-center gap-2 rounded-xl bg-blue-50 px-3.5 py-2 text-xs font-semibold text-blue-700 transition hover:bg-blue-100"
-                    >
-                      <Eye size={15} />
-                      Review
-                    </button>
-                  </td>
-                </tr>
-              ))}
+                  {filteredSubmissions.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="px-5 py-16 text-center">
+                        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+                          <Search size={22} />
+                        </div>
+                        <p className="mt-4 font-semibold text-slate-700">
+                          {submissions.length === 0
+                            ? "No submissions received yet"
+                            : "No submissions found"}
+                        </p>
+                        <p className="mt-1 text-sm text-slate-400">
+                          {submissions.length === 0
+                            ? "Submissions from your assigned students will appear here."
+                            : "Try changing your search or filters."}
+                        </p>
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
 
-              {filteredSubmissions.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="px-5 py-16 text-center">
-                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
-                      <Search size={22} />
-                    </div>
-                    <p className="mt-4 font-semibold text-slate-700">
-                      No submissions found
-                    </p>
-                    <p className="mt-1 text-sm text-slate-400">
-                      Try changing your search or filters.
-                    </p>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="flex flex-col justify-between gap-2 border-t border-slate-100 px-5 py-4 text-xs text-slate-400 sm:flex-row sm:items-center">
-          <p>
-            Showing {filteredSubmissions.length} of {submissions.length}{" "}
-            submissions
-          </p>
-          <p>Mentor Review Queue</p>
-        </div>
+            <div className="flex flex-col justify-between gap-2 border-t border-slate-100 px-5 py-4 text-xs text-slate-400 sm:flex-row sm:items-center">
+              <p>
+                Showing {filteredSubmissions.length} of {submissions.length}{" "}
+                submissions
+              </p>
+              <p>Mentor Review Queue</p>
+            </div>
+          </>
+        )}
       </section>
 
       {/* Review drawer */}
@@ -560,7 +758,8 @@ export default function MentorReviewPage() {
           <button
             type="button"
             aria-label="Close review panel"
-            onClick={() => setSelectedSubmission(null)}
+            onClick={closeReview}
+            disabled={saving}
             className="absolute inset-0 bg-slate-950/40 backdrop-blur-[2px]"
           />
 
@@ -578,8 +777,9 @@ export default function MentorReviewPage() {
 
               <button
                 type="button"
-                onClick={() => setSelectedSubmission(null)}
-                className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                onClick={closeReview}
+                disabled={saving}
+                className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
               >
                 <X size={21} />
               </button>
@@ -615,7 +815,9 @@ export default function MentorReviewPage() {
                 <div className="mt-4 grid grid-cols-1 gap-3 border-t border-slate-200 pt-4 sm:grid-cols-2">
                   <div className="flex items-center gap-2 text-xs text-slate-500">
                     <UserRound size={15} />
-                    {selectedSubmission.email}
+                    <span className="break-all">
+                      {selectedSubmission.email}
+                    </span>
                   </div>
                   <div className="flex items-center gap-2 text-xs text-slate-500">
                     <CalendarDays size={15} />
@@ -657,11 +859,17 @@ export default function MentorReviewPage() {
                   </p>
                 )}
 
-                <p className="mt-4 text-sm leading-7 text-slate-600">
+                <p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-slate-600">
                   {selectedSubmission.description}
                 </p>
 
-                <div className="mt-5 grid grid-cols-2 gap-3">
+                <div
+                  className={`mt-5 grid gap-3 ${
+                    selectedSubmission.category === "CS"
+                      ? "grid-cols-2"
+                      : "grid-cols-1"
+                  }`}
+                >
                   <div className="rounded-xl border border-slate-200 p-4">
                     <p className="text-xs text-slate-400">Activity Date</p>
                     <p className="mt-2 text-sm font-semibold text-slate-800">
@@ -669,12 +877,16 @@ export default function MentorReviewPage() {
                     </p>
                   </div>
 
-                  <div className="rounded-xl border border-slate-200 p-4">
-                    <p className="text-xs text-slate-400">Claimed Hours</p>
-                    <p className="mt-2 text-sm font-semibold text-slate-800">
-                      {selectedSubmission.claimedHours} Hours
-                    </p>
-                  </div>
+                  {selectedSubmission.category === "CS" && (
+                    <div className="rounded-xl border border-slate-200 p-4">
+                      <p className="text-xs text-slate-400">Claimed Hours</p>
+                      <p className="mt-2 text-sm font-semibold text-slate-800">
+                        {selectedSubmission.claimedHours !== null
+                          ? `${selectedSubmission.claimedHours} Hours`
+                          : "Not provided"}
+                      </p>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -684,29 +896,51 @@ export default function MentorReviewPage() {
                   Supporting Documents
                 </h3>
 
-                <div className="space-y-2">
-                  {selectedSubmission.documents.map((document) => (
-                    <div
-                      key={document}
-                      className="flex items-center gap-3 rounded-xl border border-slate-200 p-3"
-                    >
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-red-500">
-                        <FileText size={19} />
-                      </div>
+                {selectedSubmission.documents.length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-slate-200 p-5 text-center text-sm text-slate-400">
+                    No supporting documents were uploaded.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {selectedSubmission.documents.map((document) => (
+                      <div
+                        key={document.id}
+                        className="flex items-center gap-3 rounded-xl border border-slate-200 p-3"
+                      >
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-red-500">
+                          <FileText size={19} />
+                        </div>
 
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-slate-700">
-                          {document}
-                        </p>
-                        <p className="mt-1 text-xs text-slate-400">
-                          Preview data only
-                        </p>
-                      </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-slate-700">
+                            {document.originalName}
+                          </p>
+                          <p className="mt-1 text-xs text-slate-400">
+                            {document.size
+                              ? `${(document.size / 1024).toFixed(1)} KB`
+                              : "Uploaded document"}
+                          </p>
+                        </div>
 
-                      <Download size={17} className="text-slate-400" />
-                    </div>
-                  ))}
-                </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openDocument(selectedSubmission.id, document)
+                          }
+                          disabled={openingFileId !== null}
+                          title="Open document"
+                          className="rounded-lg p-2 text-slate-400 transition hover:bg-blue-50 hover:text-blue-600 disabled:opacity-50"
+                        >
+                          {openingFileId === document.id ? (
+                            <RefreshCw size={17} className="animate-spin" />
+                          ) : (
+                            <Download size={17} />
+                          )}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Feedback */}
@@ -723,8 +957,9 @@ export default function MentorReviewPage() {
                     setFeedback(e.target.value);
                     setActionError("");
                   }}
+                  disabled={saving}
                   placeholder="Write feedback for the student..."
-                  className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-6 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-50"
+                  className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-6 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-50 disabled:opacity-60"
                 />
 
                 {actionError && (
@@ -737,37 +972,47 @@ export default function MentorReviewPage() {
 
             {/* Drawer footer */}
             <div className="border-t border-slate-100 bg-white p-5">
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                <button
-                  type="button"
-                  onClick={() => handleReview("APPROVED")}
-                  className="flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-3 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700"
-                >
-                  <CheckCircle2 size={17} />
-                  Approve
-                </button>
+              {selectedSubmission.status === "PENDING" ||
+              selectedSubmission.status === "NEEDS_REVISION" ? (
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  <button
+                    type="button"
+                    onClick={() => handleReview("APPROVED")}
+                    disabled={saving}
+                    className="flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-3 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <CheckCircle2 size={17} />
+                    {saving ? "Saving..." : "Approve"}
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={() => handleReview("NEEDS_REVISION")}
-                  className="flex items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-3 text-sm font-semibold text-blue-700 transition hover:bg-blue-100"
-                >
-                  <RefreshCw size={16} />
-                  Request Revision
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => handleReview("NEEDS_REVISION")}
+                    disabled={saving}
+                    className="flex items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-3 text-sm font-semibold text-blue-700 transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <RefreshCw size={16} />
+                    Request Revision
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={() => handleReview("REJECTED")}
-                  className="flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-100"
-                >
-                  <XCircle size={17} />
-                  Reject
-                </button>
-              </div>
+                  <button
+                    type="button"
+                    onClick={() => handleReview("REJECTED")}
+                    disabled={saving}
+                    className="flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <XCircle size={17} />
+                    Reject
+                  </button>
+                </div>
+              ) : (
+                <div className="rounded-xl bg-slate-50 px-4 py-3 text-center text-sm text-slate-500">
+                  This submission has already been reviewed.
+                </div>
+              )}
 
               <p className="mt-3 text-center text-xs text-slate-400">
-                Preview mode · Decisions are not saved to the database.
+                Decisions are saved to the database.
               </p>
             </div>
           </aside>

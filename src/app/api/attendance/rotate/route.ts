@@ -1,7 +1,9 @@
+
 import { NextResponse } from "next/server";
 import { getUserFromToken } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { rotateAttendanceToken } from "@/lib/attendance-session";
+import { isScheduleActive } from "@/lib/event-schedule";
 
 export const runtime = "nodejs";
 
@@ -10,7 +12,10 @@ export async function POST(request: Request) {
     const user = await getUserFromToken();
 
     if (!user || user.role !== "CLUB") {
-      return NextResponse.json({ error: "Unauthorized." }, { status: 403 });
+      return NextResponse.json(
+        { error: "Unauthorized." },
+        { status: 403 }
+      );
     }
 
     const origin = request.headers.get("origin");
@@ -19,7 +24,7 @@ export async function POST(request: Request) {
     if (!origin || !host || new URL(origin).host !== host) {
       return NextResponse.json(
         { error: "Invalid request origin." },
-        { status: 403 },
+        { status: 403 }
       );
     }
 
@@ -27,7 +32,10 @@ export async function POST(request: Request) {
     const eventId = Number(body?.eventId);
 
     if (!Number.isSafeInteger(eventId) || eventId <= 0) {
-      return NextResponse.json({ error: "Invalid event ID." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Invalid event ID." },
+        { status: 400 }
+      );
     }
 
     const event = await prisma.event.findFirst({
@@ -35,27 +43,23 @@ export async function POST(request: Request) {
         id: eventId,
         clubId: user.id,
       },
-      select: {
-        id: true,
-        date: true,
+      include: {
+        schedules: true,
       },
     });
 
     if (!event) {
       return NextResponse.json(
         { error: "Event not found or access denied." },
-        { status: 404 },
+        { status: 404 }
       );
     }
 
-    const now = Date.now();
-    const start = new Date(event.date).getTime();
-    const end = start + 2 * 60 * 60 * 1000;
-
-    if (now < start || now > end) {
+    // Use the same IST schedule validation as student check-in.
+    if (!isScheduleActive(event.schedules)) {
       return NextResponse.json(
         { error: "Event is outside its attendance window." },
-        { status: 400 },
+        { status: 400 }
       );
     }
 
@@ -67,14 +71,14 @@ export async function POST(request: Request) {
         headers: {
           "Cache-Control": "no-store, private",
         },
-      },
+      }
     );
   } catch (error) {
     console.error("QR rotation error:", error);
 
     return NextResponse.json(
       { error: "Unable to rotate QR token." },
-      { status: 503 },
+      { status: 503 }
     );
   }
 }

@@ -1,3 +1,4 @@
+
 import { NextResponse } from "next/server";
 import { getUserFromToken } from "@/lib/auth";
 import prisma from "@/lib/prisma";
@@ -17,17 +18,21 @@ export async function GET(request: Request, { params }: RouteContext) {
     const user = await getUserFromToken();
 
     if (!user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        { error: "Unauthorized" },
+        { status: 401 },
+      );
     }
 
-    if (user.role !== "STUDENT") {
+    if (user.role !== "STUDENT" && user.role !== "MENTOR") {
       return NextResponse.json(
-        { error: "Only students can access these documents" },
+        { error: "You are not allowed to access submission documents" },
         { status: 403 },
       );
     }
 
-    const { submissionId: rawSubmissionId, fileId: rawFileId } = await params;
+    const { submissionId: rawSubmissionId, fileId: rawFileId } =
+      await params;
 
     const submissionId = Number(rawSubmissionId);
     const fileId = Number(rawFileId);
@@ -44,14 +49,26 @@ export async function GET(request: Request, { params }: RouteContext) {
       );
     }
 
-    // Verify that this file belongs to this student's submission.
     const file = await prisma.submissionFile.findFirst({
       where: {
         id: fileId,
         submissionId,
-        submission: {
-          studentId: user.id,
-        },
+        ...(user.role === "STUDENT"
+          ? {
+              submission: {
+                studentId: user.id,
+              },
+            }
+          : {
+              submission: {
+                student: {
+                  is: {
+                    mentorId: user.id,
+                    role: "STUDENT",
+                  },
+                },
+              },
+            }),
       },
       select: {
         storagePath: true,
@@ -61,7 +78,7 @@ export async function GET(request: Request, { params }: RouteContext) {
 
     if (!file) {
       return NextResponse.json(
-        { error: "Document not found" },
+        { error: "Document not found or you do not have access" },
         { status: 404 },
       );
     }
