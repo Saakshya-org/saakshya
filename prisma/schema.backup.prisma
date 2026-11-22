@@ -1,0 +1,425 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// ---- ENUMS ----
+// Defines user access levels in Saakshya
+enum Role {
+  STUDENT
+  CLUB
+  MENTOR
+}
+
+// Categories of university activities
+enum EventType {
+  CS
+  GP
+}
+
+// Verification status for uploaded certificates
+enum CertificateStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+// Category of an external submission
+enum SubmissionCategory {
+  CS
+  GP
+}
+
+// GP-specific category
+enum GPSubCategory {
+  UPSKILLING
+  TECHNICAL
+  SPORTS
+}
+
+// Review status of a submission
+enum SubmissionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  NEEDS_REVISION
+}
+
+enum EventMode {
+  OFFLINE
+  ONLINE
+  HYBRID
+}
+
+enum EventStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+}
+
+enum CSHoursRequestStatus {
+  NOT_REQUIRED
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum DonationCategory {
+  FOOD
+  STATIONERY
+  CLOTHES
+  TOYS
+  HEALTH_HYGIENE
+}
+
+enum EventDocumentType {
+  POSTER
+  SUPPORTING_DOCUMENT
+}
+
+// Classification of a registered club
+enum ClubType {
+  CS
+  GP
+}
+
+// ---- MODELS ----
+// Stores all users imported from university records
+model User {
+  id Int @id @default(autoincrement())
+
+  name String
+
+  // Unique identifier used during login
+  email String @unique
+
+  // Stored as a bcrypt hash, never plaintext
+  password String
+
+  role Role @default(STUDENT)
+
+  // Required for CLUB accounts; null for STUDENT and MENTOR
+  clubType ClubType?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Mentor assigned to this student
+  mentorId Int?
+
+  mentor User? @relation("MentorStudents", fields: [mentorId], references: [id])
+
+  // Students assigned to this mentor
+  mentees User[] @relation("MentorStudents")
+
+  // Events created by this user
+  // Used when the user role is CLUB
+  events Event[]
+
+  // Event registrations belonging to this student
+  registrations Registration[]
+  certificates  Certificate[]
+
+  submissions Submission[]
+}
+
+// Stores event details created by clubs
+model Event {
+  id Int @id @default(autoincrement())
+
+  // Basic event details
+  title             String
+  description       String
+  category          String?
+  collaboratingClub String?
+
+  // Legacy field: retained for existing APIs
+  location String
+  date     DateTime
+
+  // Club ownership
+  clubId Int
+  club   User @relation(fields: [clubId], references: [id])
+
+  // Event classification
+  type      EventType
+  eventMode EventMode?
+
+  // Event schedule
+  startDate        DateTime?
+  endDate          DateTime?
+  oneDayEvent      Boolean   @default(false)
+  sameTimeAllDates Boolean   @default(true)
+
+  schedules EventSchedule[]
+
+  // Venue details
+  venue        String?
+  venueDetails String?
+  meetingLink  String?
+
+  // Registration configuration
+  registrationRequired Boolean   @default(false)
+  registrationStartAt  DateTime?
+  registrationEndAt    DateTime?
+  keepRegistrationOpen Boolean   @default(false)
+  maximumCapacity      Int?
+
+  eligibleYears         String[] @default([])
+  allUniversityStudents Boolean  @default(false)
+
+  // CS Hours
+  csHours              Int?
+  requestCSHoursChange Boolean @default(false)
+  requestedCSHours     Int?
+  csHoursChangeReason  String?
+
+  csHoursRequestStatus CSHoursRequestStatus @default(NOT_REQUIRED)
+
+  // Donations
+  donations EventDonation[]
+
+  // Donation collection
+  donationCollectionSlots DonationCollectionSlot[]
+
+  // NGO visit
+  ngoVisitIncluded Boolean        @default(false)
+  ngoVisitSlots    NgoVisitSlot[]
+
+  // Additional information
+  additionalBenefits String?
+
+  // Coordinators
+  studentCoordinatorName    String?
+  studentCoordinatorContact String?
+
+  facultyCoordinatorName    String?
+  facultyCoordinatorContact String?
+
+  detailsVerified Boolean @default(false)
+
+  // File metadata
+  documents EventDocument[]
+
+  // Event approval workflow
+  status EventStatus @default(PENDING_APPROVAL)
+
+  // Existing relationships
+  registrations Registration[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([clubId])
+  @@index([clubId, status])
+  @@index([status])
+  @@index([date])
+  @@index([startDate, endDate])
+  @@index([type])
+}
+
+// Connects students with events
+// Stores event registration and attendance status
+model Registration {
+  id Int @id @default(autoincrement())
+
+  // Registered student
+  studentId Int
+  student   User @relation(fields: [studentId], references: [id])
+
+  // Registered event
+  eventId Int
+  event   Event @relation(fields: [eventId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Updated after attendance verification by club
+  attended Boolean @default(false)
+
+  // Prevents duplicate registrations:
+  // Same student cannot register for the same event twice
+  @@unique([studentId, eventId])
+}
+
+// Stores external CS/GP submissions made by students
+model Submission {
+  id Int @id @default(autoincrement())
+
+  // Student who created the submission
+  studentId Int
+  student   User @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  // Submission category
+  category SubmissionCategory
+
+  // Only used when category is GP
+  gpSubCategory GPSubCategory?
+
+  // Common submission information
+  title       String
+  description String
+
+  // Type-specific form data
+  details Json
+
+  // Uploaded supporting files
+  files SubmissionFile[]
+
+  // Mentor review status
+  status SubmissionStatus @default(PENDING)
+
+  mentorFeedback String?
+
+  submittedAt DateTime  @default(now())
+  reviewedAt  DateTime?
+
+  @@index([studentId])
+  @@index([category])
+  @@index([status])
+}
+
+model SubmissionFile {
+  id Int @id @default(autoincrement())
+
+  // Submission this file belongs to
+  submissionId Int
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  fileType String
+
+  // Path of the file inside Supabase Storage
+  storagePath String
+
+  // Original filename uploaded by the student
+  originalName String
+
+  // File MIME type
+  mimeType String
+
+  // File size in bytes
+  size Int
+
+  uploadedAt DateTime @default(now())
+
+  @@index([submissionId])
+  @@index([fileType])
+}
+
+// Stores external CS/GP submissions made by students
+model Certificate {
+  id Int @id @default(autoincrement())
+
+  // Owner of certificate
+  studentId Int
+  student   User @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  // Certificate information
+  title String
+
+  type EventType
+
+  date DateTime
+
+  description String?
+
+  csHours Int?
+
+  // File location in Supabase
+  fileUrl String
+
+  status CertificateStatus @default(PENDING)
+
+  uploadedAt DateTime @default(now())
+
+  reviewedAt DateTime?
+
+  mentorFeedback String?
+
+  @@index([studentId])
+}
+
+model EventSchedule {
+  id Int @id @default(autoincrement())
+
+  eventId Int
+  event   Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  date      DateTime @db.Date
+  startTime String
+  endTime   String
+
+  createdAt DateTime @default(now())
+
+  @@index([eventId])
+  @@index([date])
+}
+
+model EventDonation {
+  id Int @id @default(autoincrement())
+
+  eventId Int
+  event   Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  category DonationCategory
+  quantity Int              @default(0)
+
+  @@unique([eventId, category])
+  @@index([eventId])
+}
+
+model DonationCollectionSlot {
+  id Int @id @default(autoincrement())
+
+  eventId Int
+  event   Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  date      DateTime @db.Date
+  startTime String
+  endTime   String
+
+  createdAt DateTime @default(now())
+
+  @@index([eventId])
+  @@index([date])
+}
+
+model NgoVisitSlot {
+  id Int @id @default(autoincrement())
+
+  eventId Int
+  event   Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  date      DateTime @db.Date
+  startTime String
+  endTime   String
+
+  createdAt DateTime @default(now())
+
+  @@index([eventId])
+  @@index([date])
+}
+
+model EventDocument {
+  id Int @id @default(autoincrement())
+
+  eventId Int
+  event   Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  fileType EventDocumentType
+
+  storagePath  String @unique
+  originalName String
+  mimeType     String
+  size         Int
+
+  uploadedAt DateTime @default(now())
+
+  @@index([eventId])
+  @@index([eventId, fileType])
+}

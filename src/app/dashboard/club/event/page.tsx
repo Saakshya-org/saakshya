@@ -24,6 +24,7 @@ type ApiEvent = {
   location: string;
   date: string;
   type: "CS" | "GP";
+  posterUrl?: string | null;
   _count?: {
     registrations: number;
   };
@@ -78,6 +79,7 @@ export default function ClubEventsPage() {
             id: event.id,
             title: event.title,
             description: event.description,
+            image: event.posterUrl ?? undefined,
             category:
               event.type === "CS" ? "Community Service" : "General Proficiency",
             date: eventDate.toLocaleDateString("en-IN", {

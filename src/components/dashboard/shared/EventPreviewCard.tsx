@@ -1,4 +1,3 @@
-
 "use client";
 
 import {
@@ -12,6 +11,7 @@ import {
 export type EventPreviewData = {
   id: number;
   title: string;
+  posterUrl?: string | null;
   description?: string | null;
   location?: string | null;
   date: string;
@@ -57,12 +57,11 @@ export default function EventPreviewCard({
           <CalendarDays className="h-5 w-5 text-blue-500" />
         </div>
 
-        <h3 className="text-sm font-bold text-slate-800">
-          Explore an Event
-        </h3>
+        <h3 className="text-sm font-bold text-slate-800">Explore an Event</h3>
 
         <p className="mt-1 max-w-[210px] text-xs leading-relaxed text-slate-400">
-          Select an event from the calendar to discover its details and registration options.
+          Select an event from the calendar to discover its details and
+          registration options.
         </p>
 
         <div className="mt-4 flex items-center gap-1.5 rounded-full bg-slate-50 px-3 py-1.5">
@@ -105,7 +104,18 @@ export default function EventPreviewCard({
       className={`flex h-full max-h-full min-h-0 flex-col overflow-hidden rounded-2xl border ${theme.border} bg-white shadow-[0_4px_18px_rgba(15,23,42,0.06)]`}
     >
       {/* Event Header */}
+
       <div className={`relative shrink-0 px-4 py-4 ${theme.header}`}>
+        {/* Event Poster */}
+        {event.posterUrl && (
+          <div className="mb-3 overflow-hidden rounded-xl border border-white/70 bg-white shadow-sm">
+            <img
+              src={event.posterUrl}
+              alt={`${event.title} poster`}
+              className="max-h-36 w-full object-contain"
+            />
+          </div>
+        )}
         <div className="flex items-center justify-between gap-2">
           <span
             className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[9px] font-bold tracking-wide ${theme.badge}`}
@@ -136,7 +146,6 @@ export default function EventPreviewCard({
 
       {/* Event Information */}
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3.5">
-
         {event.description && (
           <div>
             <p className="mb-1 text-[9px] font-bold uppercase tracking-wider text-slate-400">
@@ -210,7 +219,6 @@ export default function EventPreviewCard({
             </span>
           </div>
         )}
-
       </div>
 
       {/* Registration */}
