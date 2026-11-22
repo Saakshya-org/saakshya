@@ -98,6 +98,9 @@ model User {
   // Unique identifier used during login
   email String @unique
 
+  // University roll number (applicable to students)
+  rollNumber String? @unique
+
   // Stored as a bcrypt hash, never plaintext
   password String
 
@@ -116,6 +119,12 @@ model User {
 
   // Students assigned to this mentor
   mentees User[] @relation("MentorStudents")
+
+  // Club memberships (when this user is a student)
+  studentClubMemberships ClubMembership[] @relation("StudentClubMemberships")
+
+  // Students belonging to this club (when this user is a club)
+  clubMemberships ClubMembership[] @relation("ClubMemberships")
 
   // Events created by this user
   // Used when the user role is CLUB
@@ -422,4 +431,23 @@ model EventDocument {
 
   @@index([eventId])
   @@index([eventId, fileType])
+}
+
+// Connects students with the clubs they belong to
+model ClubMembership {
+  id Int @id @default(autoincrement())
+
+  // Student who is a member
+  studentId Int
+  student   User @relation("StudentClubMemberships", fields: [studentId], references: [id], onDelete: Cascade)
+
+  // Club the student belongs to
+  clubId Int
+  club   User @relation("ClubMemberships", fields: [clubId], references: [id], onDelete: Cascade)
+
+  joinedAt DateTime @default(now())
+
+  // A student cannot be added to the same club twice
+  @@unique([studentId, clubId])
+  @@index([clubId])
 }
