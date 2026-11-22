@@ -422,7 +422,19 @@ export default function CreateEventForm() {
           ]}
         />
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
+        <form
+          onSubmit={handleSubmit(onSubmit, (errors) => {
+            console.log("VALIDATION ERRORS:", JSON.stringify(errors, null, 2));
+            console.log(
+              "FORM ERRORS:",
+              JSON.stringify(form.formState.errors, null, 2),
+            );
+            console.log("FORM VALUES:", form.getValues());
+
+            alert("Validation failed. Check the browser Console for details.");
+          })}
+          className="space-y-8"
+        >
           {/* STEP 1: EVENT DETAILS */}
 
           <FormSection id="event-details">

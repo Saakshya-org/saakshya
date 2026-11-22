@@ -105,7 +105,13 @@ const createEventSchemaBase = z.object({
   csHours: z.number().nonnegative().optional(),
 
   requestCSHoursChange: z.boolean().default(false),
-  requestedCSHours: z.number().positive().optional(),
+  requestedCSHours: z.preprocess(
+    (value: unknown) =>
+      value === "" || value === null || value === undefined
+        ? undefined
+        : Number(value),
+    z.number().positive().optional(),
+  ),
   csHoursChangeReason: optionalText,
 
   donationCategories: z.array(z.string()).default([]),
