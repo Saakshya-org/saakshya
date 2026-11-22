@@ -2,16 +2,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-
 import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
   Loader2,
   RefreshCw,
-  Sparkles,
 } from "lucide-react";
-
 import EventPreviewCard, {
   EventPreviewData,
 } from "@/components/dashboard/shared/EventPreviewCard";
@@ -20,12 +17,7 @@ type Event = EventPreviewData & {
   createdAt?: string;
 };
 
-type EventSegment = {
-  event: Event;
-  startColumn: number;
-  endColumn: number;
-  lane: number;
-};
+type EventFilter = "ALL" | "CS" | "GP";
 
 const WEEKDAYS = [
   "Sun",
@@ -37,7 +29,25 @@ const WEEKDAYS = [
   "Sat",
 ];
 
+// Normalize event types so both short and descriptive API values work.
+function normalizeEventType(type: unknown): "CS" | "GP" | null {
+  const normalized = String(type ?? "")
+    .toUpperCase()
+    .replace(/[\s\\_-]/g, "");
+
+  if (normalized === "CS" || normalized === "COMMUNITYSERVICE") {
+    return "CS";
+  }
+
+  if (normalized === "GP" || normalized === "GENERALPROFICIENCY") {
+    return "GP";
+  }
+
+  return null;
+}
+
 function parseDate(value: string) {
+  // Keep date-only values in local time to avoid timezone shifting.
   const dateOnly = value.slice(0, 10);
 
   if (/^\d{4}-\d{2}-\d{2}$/.test(dateOnly)) {
@@ -74,23 +84,27 @@ function isSameDay(a: Date, b: Date) {
   );
 }
 
+function formatDate(value: string) {
+  return parseDate(value).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
 function getEventColor(type: Event["type"]) {
-  return type === "CS"
+  return normalizeEventType(type) === "CS"
     ? {
-        strip:
-          "border-blue-200/90 bg-gradient-to-r from-blue-50 to-sky-100/90 hover:from-blue-100 hover:to-sky-100",
-        text: "text-blue-950",
-        dot: "bg-blue-600",
-        badge: "bg-blue-200/90 text-blue-800",
-        selected: "ring-2 ring-blue-300 shadow-blue-100",
+        strip: "border-blue-200 bg-blue-50 hover:bg-blue-100",
+        text: "text-blue-900",
+        dot: "bg-blue-500",
+        badge: "bg-blue-200 text-blue-700",
       }
     : {
-        strip:
-          "border-violet-200/90 bg-gradient-to-r from-violet-50 to-purple-100/90 hover:from-violet-100 hover:to-purple-100",
-        text: "text-violet-950",
-        dot: "bg-violet-600",
-        badge: "bg-violet-200/90 text-violet-800",
-        selected: "ring-2 ring-violet-300 shadow-violet-100",
+        strip: "border-violet-200 bg-violet-50 hover:bg-violet-100",
+        text: "text-violet-900",
+        dot: "bg-violet-500",
+        badge: "bg-violet-200 text-violet-700",
       };
 }
 
@@ -101,6 +115,9 @@ export default function StudentEventsPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
+  const [activeFilter, setActiveFilter] =
+    useState<EventFilter>("ALL");
+
   const [registeringId, setRegisteringId] =
     useState<number | null>(null);
 
@@ -109,7 +126,6 @@ export default function StudentEventsPage() {
 
   const [currentMonth, setCurrentMonth] = useState(() => {
     const today = new Date();
-
     return new Date(
       today.getFullYear(),
       today.getMonth(),
@@ -165,7 +181,8 @@ export default function StudentEventsPage() {
 
         setEvents(fetchedEvents);
 
-        setSelectedEvent((previous: Event | null) => {
+        // Keep the selected event synchronized with fresh data.
+        setSelectedEvent((previous) => {
           if (!previous) return null;
 
           return (
@@ -218,28 +235,17 @@ export default function StudentEventsPage() {
       const data = await res.json();
 
       if (!res.ok) {
-        const message =
-          data.error ||
-          data.message ||
-          "Unable to register for this event.";
-
-        if (
-          message.toLowerCase().includes("already registered")
-        ) {
-          setNotice(
-            "You're already registered for this event!"
-          );
-          return;
-        }
-
-        throw new Error(message);
+        throw new Error(
+          data.error || "Unable to register for this event."
+        );
       }
 
       setNotice(
-        data.message ||
-          "Successfully registered for the event."
+        data.message || "Successfully registered for the event."
       );
 
+      // Refresh events in case the API returns updated
+      // registration-related information.
       await fetchEvents(true);
     } catch (err) {
       console.error("Registration error:", err);
@@ -300,24 +306,22 @@ export default function StudentEventsPage() {
   // --------------------------------------------------
 
   const visibleEvents = useMemo(() => {
-    const monthStart = startOfDay(
-      new Date(year, month, 1)
-    );
-
-    const monthEnd = startOfDay(
-      new Date(year, month + 1, 0)
-    );
+    const monthStart = startOfDay(new Date(year, month, 1));
+    const monthEnd = startOfDay(new Date(year, month + 1, 0));
 
     return events.filter((event) => {
       if (!event.date) return false;
 
+      const eventType = normalizeEventType(event.type);
+
+      if (activeFilter !== "ALL" && eventType !== activeFilter) {
+        return false;
+      }
+
       const start = getEventStart(event);
       const end = getEventEnd(event);
 
-      if (
-        Number.isNaN(start.getTime()) ||
-        Number.isNaN(end.getTime())
-      ) {
+      if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
         return false;
       }
 
@@ -326,108 +330,33 @@ export default function StudentEventsPage() {
         start.getTime() <= monthEnd.getTime()
       );
     });
-  }, [events, year, month]);
+  }, [events, year, month, activeFilter]);
 
-  // --------------------------------------------------
-  // MULTI-DAY EVENT SEGMENTS
-  // --------------------------------------------------
+  // Multi-day events are shown inside every date they span.
+  const getEventsForDate = useCallback(
+    (date: Date) => {
+      const day = startOfDay(date);
 
-  const weekSegments = useMemo(() => {
-    return weeks.map((week) => {
-      const weekStart = startOfDay(week[0]);
-      const weekEnd = startOfDay(week[6]);
+      return visibleEvents.filter((event) => {
+        const start = getEventStart(event);
+        const end = getEventEnd(event);
 
-      const overlappingEvents = visibleEvents.filter(
-        (event) => {
-          const eventStart = getEventStart(event);
-          const eventEnd = getEventEnd(event);
-
-          return (
-            eventEnd.getTime() >= weekStart.getTime() &&
-            eventStart.getTime() <= weekEnd.getTime()
-          );
-        }
-      );
-
-      const segments: EventSegment[] = [];
-
-      overlappingEvents.forEach((event) => {
-        const eventStart = getEventStart(event);
-        const eventEnd = getEventEnd(event);
-
-        const segmentStart =
-          eventStart.getTime() < weekStart.getTime()
-            ? weekStart
-            : eventStart;
-
-        const segmentEnd =
-          eventEnd.getTime() > weekEnd.getTime()
-            ? weekEnd
-            : eventEnd;
-
-        const startColumn =
-          Math.round(
-            (segmentStart.getTime() -
-              weekStart.getTime()) /
-              86400000
-          ) + 1;
-
-        const endColumn =
-          Math.round(
-            (segmentEnd.getTime() -
-              weekStart.getTime()) /
-              86400000
-          ) + 1;
-
-        segments.push({
-          event,
-          startColumn,
-          endColumn,
-          lane: 0,
-        });
+        return (
+          day.getTime() >= start.getTime() &&
+          day.getTime() <= end.getTime()
+        );
       });
+    },
+    [visibleEvents]
+  );
 
-      // Assign non-overlapping events to separate lanes.
+  function handleFilterClick(filter: "CS" | "GP") {
+    setActiveFilter((previous) =>
+      previous === filter ? "ALL" : filter
+    );
 
-      const lanes: EventSegment[][] = [];
-
-      segments.forEach((segment) => {
-        let lane = 0;
-
-        while (true) {
-          const laneEvents = lanes[lane] || [];
-
-          const overlaps = laneEvents.some(
-            (existing) =>
-              !(
-                segment.endColumn < existing.startColumn ||
-                segment.startColumn > existing.endColumn
-              )
-          );
-
-          if (!overlaps) break;
-
-          lane++;
-        }
-
-        segment.lane = lane;
-
-        if (!lanes[lane]) {
-          lanes[lane] = [];
-        }
-
-        lanes[lane].push(segment);
-      });
-
-      return {
-        week,
-        segments,
-        hiddenSegments: segments.filter(
-          (segment) => segment.lane >= 2
-        ),
-      };
-    });
-  }, [weeks, visibleEvents]);
+    setSelectedEvent(null);
+  }
 
   // --------------------------------------------------
   // MONTH NAVIGATION
@@ -483,7 +412,7 @@ export default function StudentEventsPage() {
 
       {(error || notice) && (
         <div
-          className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-xs shadow-sm ${
+          className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-xs ${
             error
               ? "border-red-200 bg-red-50 text-red-700"
               : "border-green-200 bg-green-50 text-green-700"
@@ -506,14 +435,13 @@ export default function StudentEventsPage() {
 
       {/* Main calendar container */}
 
-      <div className="overflow-hidden rounded-2xl border border-blue-100/80 bg-white shadow-[0_14px_38px_rgba(30,64,175,0.08)]">
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[var(--shadow-soft)]">
 
         {/* Month navigation */}
 
         <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
 
           <div className="flex min-w-0 items-center gap-2.5">
-
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50">
               <CalendarDays className="h-4 w-4 text-blue-600" />
             </div>
@@ -527,7 +455,6 @@ export default function StudentEventsPage() {
                 {visibleEvents.length} events this month
               </p>
             </div>
-
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
@@ -535,6 +462,8 @@ export default function StudentEventsPage() {
             <button
               type="button"
               onClick={goToToday}
+              title="Go to today's date and view today's events"
+              aria-label="Today: Go to today's date and view today's events"
               className="hidden rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-semibold text-slate-600 transition hover:bg-slate-50 sm:block"
             >
               Today
@@ -575,53 +504,64 @@ export default function StudentEventsPage() {
           </div>
         </div>
 
-        {/* Event legend */}
+        {/* CS / GP filter pills */}
 
         <div className="flex flex-wrap items-center gap-2.5 border-b border-blue-100/70 bg-gradient-to-r from-blue-50/80 via-white to-violet-50/70 px-4 py-2">
 
-          <div className="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white/90 px-2.5 py-1 shadow-sm">
+          <button
+            type="button"
+            onClick={() => handleFilterClick("CS")}
+            aria-pressed={activeFilter === "CS"}
+            className={`inline-flex items-center gap-2 rounded-full border px-2.5 py-1 shadow-sm transition-all ${
+              activeFilter === "CS" || activeFilter === "ALL"
+                ? "border-blue-200 bg-white opacity-100"
+                : "border-slate-200 bg-slate-100 opacity-45"
+            }`}
+          >
             <span className="h-2 w-2 rounded-full bg-blue-500 shadow-[0_0_0_3px_rgba(59,130,246,0.12)]" />
+
             <span className="text-[10px] font-semibold text-blue-800">
               Community Service
             </span>
-          </div>
+          </button>
 
-          <div className="inline-flex items-center gap-2 rounded-full border border-violet-100 bg-white/90 px-2.5 py-1 shadow-sm">
+          <button
+            type="button"
+            onClick={() => handleFilterClick("GP")}
+            aria-pressed={activeFilter === "GP"}
+            className={`inline-flex items-center gap-2 rounded-full border px-2.5 py-1 shadow-sm transition-all ${
+              activeFilter === "GP" || activeFilter === "ALL"
+                ? "border-violet-200 bg-white opacity-100"
+                : "border-slate-200 bg-slate-100 opacity-45"
+            }`}
+          >
             <span className="h-2 w-2 rounded-full bg-violet-500 shadow-[0_0_0_3px_rgba(139,92,246,0.12)]" />
+
             <span className="text-[10px] font-semibold text-violet-800">
               General Proficiency
             </span>
-          </div>
-
-          <span className="ml-auto hidden items-center gap-1 text-[9px] text-slate-400 sm:flex">
-            <Sparkles className="h-3 w-3 text-blue-400" />
-            Select an event to view details
-          </span>
+          </button>
 
         </div>
 
-        {/* Calendar and preview */}
+        {/* Calendar + reusable preview */}
 
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_292px] lg:items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px]">
 
           {/* Calendar */}
 
-          <div className="min-w-0 self-start border-b border-blue-100/70 bg-gradient-to-br from-slate-50/70 via-white to-blue-50/30 lg:border-b-0 lg:border-r">
+          <div className="min-w-0 border-b border-slate-200 lg:border-b-0 lg:border-r">
 
             {/* Weekday headers */}
 
-            <div className="grid grid-cols-7 border-b border-slate-200/80 bg-slate-100/70">
+            <div className="grid grid-cols-7 border-b border-slate-200 bg-slate-50/50">
 
-              {WEEKDAYS.map((day, index) => (
+              {WEEKDAYS.map((day) => (
                 <div
-                  key={day + index}
-                  className={`flex h-7 items-center justify-center border-r border-slate-200/70 last:border-r-0 ${
-                    index === 0 || index === 6
-                      ? "bg-blue-50/50"
-                      : ""
-                  }`}
+                  key={day}
+                  className="flex h-8 items-center justify-center border-r border-slate-100 last:border-r-0"
                 >
-                  <span className="text-[9px] font-bold uppercase tracking-[0.13em] text-slate-500 sm:text-[10px]">
+                  <span className="text-[9px] font-bold uppercase tracking-wider text-slate-500 sm:text-[10px]">
                     {day}
                   </span>
                 </div>
@@ -629,39 +569,94 @@ export default function StudentEventsPage() {
 
             </div>
 
-            {/* Calendar weeks - fixed row heights */}
+            {/* Fixed-height calendar weeks */}
 
             <div
               className="grid"
-              style={{
-                gridTemplateRows: `repeat(${weeks.length}, 68px)`,
-              }}
+              style={{ gridTemplateRows: `repeat(${weeks.length}, 68px)` }}
             >
 
-              {weekSegments.map(
-                (
-                  {
-                    week,
-                    segments,
-                    hiddenSegments,
-                  },
-                  weekIndex
-                ) => (
+              {weeks.map((week, weekIndex) => {
+                const weekStart = startOfDay(week[0]);
+                const weekEnd = startOfDay(week[6]);
+
+                // Multi-day events are rendered once as a continuous bar
+                // across the dates they cover in this calendar week.
+
+                const multiDayEvents = visibleEvents
+                  .filter((event) => {
+                    const start = getEventStart(event);
+                    const end = getEventEnd(event);
+
+                    return (
+                      end.getTime() > start.getTime() &&
+                      end.getTime() >= weekStart.getTime() &&
+                      start.getTime() <= weekEnd.getTime()
+                    );
+                  })
+                  .map((event) => {
+                    const eventStart = getEventStart(event);
+                    const eventEnd = getEventEnd(event);
+
+                    const clippedStart =
+                      eventStart.getTime() < weekStart.getTime()
+                        ? weekStart
+                        : eventStart;
+
+                    const clippedEnd =
+                      eventEnd.getTime() > weekEnd.getTime()
+                        ? weekEnd
+                        : eventEnd;
+
+                    const startColumn =
+                      Math.round(
+                        (clippedStart.getTime() - weekStart.getTime()) / 86400000
+                      ) + 1;
+
+                    const endColumn =
+                      Math.round(
+                        (clippedEnd.getTime() - weekStart.getTime()) / 86400000
+                      ) + 1;
+
+                    return { event, startColumn, endColumn, lane: 0 };
+                  })
+                  .sort(
+                    (a, b) =>
+                      a.startColumn - b.startColumn ||
+                      b.endColumn - a.endColumn
+                  );
+
+                // Assign non-overlapping multi-day bars to separate lanes.
+
+                const laneEnds: number[] = [];
+
+                multiDayEvents.forEach((segment) => {
+                  let lane = laneEnds.findIndex(
+                    (lastColumn) => lastColumn < segment.startColumn
+                  );
+
+                  if (lane === -1) lane = laneEnds.length;
+
+                  segment.lane = lane;
+                  laneEnds[lane] = segment.endColumn;
+                });
+
+                return (
                   <div
                     key={`week-${weekIndex}`}
                     className="relative grid h-[68px] grid-cols-7 border-b border-slate-200/80 last:border-b-0"
                   >
 
-                    {/* Date cells */}
-
                     {week.map((date, dayIndex) => {
-                      const isCurrentMonth =
-                        date.getMonth() === month;
-
+                      const isCurrentMonth = date.getMonth() === month;
                       const today = new Date();
+                      const isToday = isSameDay(date, today);
 
-                      const isToday =
-                        isSameDay(date, today);
+                      const dayEvents = getEventsForDate(date).filter(
+                        (event) =>
+                          getEventEnd(event).getTime() ===
+                          getEventStart(event).getTime()
+                      );
 
                       const isSelectedEventDay =
                         selectedEvent &&
@@ -672,25 +667,19 @@ export default function StudentEventsPage() {
 
                       return (
                         <div
-                          key={dayIndex}
-                          className={`group relative h-[68px] min-w-0 border-r border-slate-200/70 last:border-r-0 transition-colors ${
-                            !isCurrentMonth
-                              ? "bg-slate-50/90"
-                              : isSelectedEventDay
-                              ? "bg-blue-50/70"
-                              : "bg-white"
-                          } hover:bg-blue-50/50`}
+                          key={`${date.getFullYear()}-${date.getMonth()}-${date.getDate()}-${dayIndex}`}
+                          className={`flex h-[68px] min-w-0 flex-col border-r border-slate-100 last:border-r-0 ${
+                            isCurrentMonth ? "bg-white" : "bg-slate-50/70"
+                          } ${isSelectedEventDay ? "bg-blue-50/30" : ""}`}
                         >
 
-                          <div className="flex justify-center pt-1.5">
+                          <div className="flex shrink-0 justify-center pt-0.5">
                             <span
-                              className={`relative flex h-[23px] min-w-[23px] items-center justify-center rounded-full text-[10px] font-semibold transition-all duration-200 ${
+                              className={`flex h-5 w-5 items-center justify-center rounded-full text-[9px] font-semibold ${
                                 isToday
-                                  ? "bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-md shadow-blue-200 ring-2 ring-blue-100"
-                                  : isSelectedEventDay
-                                  ? "bg-blue-100 text-blue-700 ring-1 ring-blue-200"
+                                  ? "bg-blue-600 text-white"
                                   : isCurrentMonth
-                                  ? "text-slate-700 group-hover:bg-blue-100 group-hover:text-blue-700"
+                                  ? "text-slate-700"
                                   : "text-slate-300"
                               }`}
                             >
@@ -698,147 +687,116 @@ export default function StudentEventsPage() {
                             </span>
                           </div>
 
+                          {/* Single-day events stay within their date cell. */}
+
+                          <div className="mt-0.5 h-[30px] max-h-[30px] min-h-0 flex-none space-y-0.5 overflow-y-auto overscroll-contain px-0.5 pb-0.5 [scrollbar-width:thin]">
+
+                            {dayEvents.map((event) => {
+                              const colors = getEventColor(event.type);
+                              const isSelected = selectedEvent?.id === event.id;
+
+                              return (
+                                <button
+                                  key={event.id}
+                                  type="button"
+                                  onMouseEnter={() => setSelectedEvent(event)}
+                                  onFocus={() => setSelectedEvent(event)}
+                                  onClick={() => setSelectedEvent(event)}
+                                  title={`${event.title} (${normalizeEventType(event.type) ?? event.type})`}
+                                  aria-label={`View ${event.title}`}
+                                  className={`flex w-full min-w-0 items-center gap-0.5 rounded border px-0.5 py-0.5 text-left transition sm:gap-1 sm:px-1 ${colors.strip} ${
+                                    isSelected ? "ring-1 ring-blue-300" : ""
+                                  }`}
+                                >
+                                  <span className={`h-2 w-0.5 shrink-0 rounded-full ${colors.dot}`} />
+
+                                  <span className={`min-w-0 flex-1 truncate text-[7px] font-bold leading-tight sm:text-[8px] ${colors.text}`}>
+                                    {event.title}
+                                  </span>
+
+                                  <span className={`shrink-0 rounded px-1 py-0.5 text-[6px] font-extrabold leading-none sm:text-[7px] ${colors.badge}`}>
+                                    {normalizeEventType(event.type) ?? event.type}
+                                  </span>
+                                </button>
+                              );
+                            })}
+
+                          </div>
                         </div>
                       );
                     })}
 
-                    {/* Event strips */}
+                    {/* Continuous multi-day event bars spanning date columns. */}
 
-                    <div className="pointer-events-none absolute inset-x-0 top-[28px]">
+                    <div className="pointer-events-auto absolute inset-x-0 top-[25px] z-10 grid max-h-[42px] grid-cols-7 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
 
-                      {segments
-                        .filter((segment) => segment.lane < 2)
-                        .map((segment) => {
-                          const event = segment.event;
+                      {multiDayEvents.map((segment) => {
+                        const { event, startColumn, endColumn, lane } = segment;
+                        const colors = getEventColor(event.type);
+                        const isSelected = selectedEvent?.id === event.id;
 
-                          const colors = getEventColor(
-                            event.type
-                          );
+                        return (
+                          <button
+                            key={`${event.id}-week-${weekIndex}`}
+                            type="button"
+                            onMouseEnter={() => setSelectedEvent(event)}
+                            onFocus={() => setSelectedEvent(event)}
+                            onClick={() => setSelectedEvent(event)}
+                            title={`${event.title} (${normalizeEventType(event.type) ?? event.type})`}
+                            aria-label={`View ${event.title}`}
+                            style={{
+                              gridColumn: `${startColumn} / ${endColumn + 1}`,
+                              gridRow: 1,
+                              marginTop: `${lane * 17}px`,
+                            }}
+                            className={`pointer-events-auto mx-0.5 flex h-4 min-w-0 items-center gap-1 overflow-hidden rounded border px-1 text-left shadow-sm ${colors.strip} ${
+                              isSelected ? "ring-1 ring-blue-300" : ""
+                            }`}
+                          >
+                            <span className={`h-2 w-0.5 shrink-0 rounded-full ${colors.dot}`} />
 
-                          const isSelected =
-                            selectedEvent?.id === event.id;
+                            <span className={`min-w-0 flex-1 truncate text-[7px] font-bold leading-tight sm:text-[8px] ${colors.text}`}>
+                              {event.title}
+                            </span>
 
-                          return (
-                            <div
-                              key={`${event.id}-${weekIndex}`}
-                              className="pointer-events-auto absolute"
-                              style={{
-                                left: `calc(${
-                                  ((segment.startColumn - 1) * 100) / 7
-                                }% + 2px)`,
-
-                                width: `calc(${
-                                  ((segment.endColumn -
-                                    segment.startColumn +
-                                    1) *
-                                    100) /
-                                  7
-                                }% - 4px)`,
-
-                                top: `${segment.lane * 18}px`,
-                              }}
-                            >
-
-                              <button
-                                type="button"
-                                onMouseEnter={() =>
-                                  setSelectedEvent(event)
-                                }
-                                onFocus={() =>
-                                  setSelectedEvent(event)
-                                }
-                                onClick={() =>
-                                  setSelectedEvent(event)
-                                }
-                                aria-label={`View ${event.title}`}
-                                className={`flex h-[17px] w-full min-w-0 items-center gap-1 rounded-md border px-1 text-left shadow-[0_1px_3px_rgba(15,23,42,0.08)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 sm:px-1.5 ${
-                                  colors.strip
-                                } ${
-                                  isSelected
-                                    ? colors.selected
-                                    : ""
-                                }`}
-                              >
-
-                                <span
-                                  className={`h-3 w-1 shrink-0 rounded-full ${colors.dot}`}
-                                />
-
-                                <span
-                                  className={`min-w-0 flex-1 truncate text-[8px] font-bold tracking-tight sm:text-[9px] ${colors.text}`}
-                                >
-                                  {event.title}
-                                </span>
-
-                                <span
-                                  className={`hidden shrink-0 rounded px-1 py-0.5 text-[7px] font-extrabold tracking-wide sm:block ${colors.badge}`}
-                                >
-                                  {event.type}
-                                </span>
-
-                              </button>
-
-                            </div>
-                          );
-                        })}
-
-                      {/* Additional events indicator */}
-
-                      {hiddenSegments.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setSelectedEvent(
-                              hiddenSegments[0].event
-                            )
-                          }
-                          className="pointer-events-auto absolute right-1 top-[39px] rounded-md border border-slate-200 bg-white/95 px-1.5 py-0.5 text-[8px] font-bold text-slate-500 shadow-sm transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
-                        >
-                          +{hiddenSegments.length} more
-                        </button>
-                      )}
+                            <span className={`shrink-0 rounded px-1 py-0.5 text-[6px] font-extrabold leading-none sm:text-[7px] ${colors.badge}`}>
+                              {normalizeEventType(event.type) ?? event.type}
+                            </span>
+                          </button>
+                        );
+                      })}
 
                     </div>
-
                   </div>
-                )
-              )}
+                );
+              })}
 
             </div>
-
           </div>
 
           {/* Reusable event preview */}
 
-          <aside
-            className="min-w-0 overflow-hidden bg-gradient-to-br from-blue-50/80 via-white to-violet-50/50 p-3 lg:min-h-0"
-            style={{
-              height: undefined,
-            }}
-          >
+          <aside className="min-w-0 bg-slate-50/70 p-3 lg:p-3">
 
-            <div className="min-h-0 lg:h-full">
-
+            <div className="lg:sticky lg:top-3">
               <EventPreviewCard
                 event={selectedEvent}
                 registeringId={registeringId}
                 onRegister={handleRegister}
               />
-
             </div>
 
           </aside>
-
         </div>
 
         {/* Footer */}
 
-        <div className="flex items-center justify-between gap-2 border-t border-blue-100/70 bg-gradient-to-r from-white via-slate-50 to-blue-50/50 px-4 py-2">
+        <div className="flex items-center justify-between gap-2 border-t border-slate-100 bg-white px-4 py-2">
 
-          <p className="text-[9px] font-medium text-slate-400">
+          <p className="text-[9px] text-slate-400">
             {visibleEvents.length === 0
               ? "No events scheduled this month"
-              : "Explore activities happening this month"}
+              : "Select an event to explore its details"}
           </p>
 
           <div className="flex items-center gap-3">
@@ -854,11 +812,8 @@ export default function StudentEventsPage() {
             </span>
 
           </div>
-
         </div>
-
       </div>
-
     </div>
   );
 }
