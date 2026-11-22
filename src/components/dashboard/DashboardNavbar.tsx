@@ -6,6 +6,15 @@ import { usePathname, useRouter } from "next/navigation";
 import { Bell, LogOut } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+type UserProfile = {
+  id: number;
+  name: string;
+  email: string;
+  role: string;
+  rollNumber: string | null;
+  clubType: string | null;
+};
+
 export default function DashboardNavbar() {
   const pathname = usePathname();
   const router = useRouter();
@@ -14,9 +23,70 @@ export default function DashboardNavbar() {
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
 
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [profileLoading, setProfileLoading] = useState(true);
+
   const profileRef = useRef<HTMLDivElement>(null);
   const notificationRef = useRef<HTMLDivElement>(null);
 
+  // FETCH LOGGED-IN USER PROFILE
+  useEffect(() => {
+    const fetchProfile = async () => {
+      try {
+        const response = await fetch("/api/me", {
+          method: "GET",
+          cache: "no-store",
+        });
+
+        if (!response.ok) {
+          throw new Error("Unable to fetch user profile");
+        }
+
+        const data: UserProfile = await response.json();
+        setUser(data);
+      } catch (error) {
+        console.error("Profile fetch error:", error);
+      } finally {
+        setProfileLoading(false);
+      }
+    };
+
+    fetchProfile();
+  }, []);
+
+  // GENERATE INITIALS FROM USER NAME
+  const getInitials = (name?: string) => {
+    if (!name) return "U";
+
+    const parts = name.trim().split(/\s+/);
+
+    if (parts.length === 1) {
+      return parts[0].substring(0, 2).toUpperCase();
+    }
+
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  };
+
+  // PROFILE SECONDARY INFORMATION
+  const getProfileSubtitle = () => {
+    if (!user) return "";
+
+    switch (user.role?.toUpperCase()) {
+      case "STUDENT":
+        return user.rollNumber ? `Roll No. ${user.rollNumber}` : "Student";
+
+      case "CLUB":
+        return user.clubType ? `${user.clubType} Club` : "Club Account";
+
+      case "MENTOR":
+        return "Mentor";
+
+      default:
+        return user.role || "User";
+    }
+  };
+
+  // PAGE TITLE
   const getPageTitle = () => {
     const routes: Record<string, string> = {
       // Student
@@ -46,6 +116,7 @@ export default function DashboardNavbar() {
     return matched?.[1] || "Dashboard";
   };
 
+  // RESPONSIVE HANDLING
   useEffect(() => {
     const handleResize = () => {
       setIsMobile(window.innerWidth < 1024);
@@ -58,6 +129,7 @@ export default function DashboardNavbar() {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
+  // CLOSE DROPDOWNS WHEN CLICKING OUTSIDE
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
@@ -80,6 +152,7 @@ export default function DashboardNavbar() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  // LOGOUT
   const handleLogout = async () => {
     try {
       await fetch("/api/logout", {
@@ -92,6 +165,8 @@ export default function DashboardNavbar() {
       router.push("/login");
     }
   };
+
+  const initials = getInitials(user?.name);
 
   return (
     <header className="fixed top-3 left-4 right-4 z-40 lg:left-[95px]">
@@ -151,8 +226,6 @@ export default function DashboardNavbar() {
               className="
                 relative
                 rounded-2xl
-                
-                
                 bg-white
                 p-3
                 transition-all
@@ -180,21 +253,15 @@ export default function DashboardNavbar() {
                 absolute
                 right-0
                 top-14
-
                 w-64
-
                 rounded-2xl
                 bg-slate-900
-
                 px-4
                 py-3
-
                 text-sm
                 text-white
-
                 transition-all
                 duration-200
-
                 ${
                   notificationOpen
                     ? "opacity-100 visible"
@@ -216,21 +283,18 @@ export default function DashboardNavbar() {
           >
             <button
               onClick={() => isMobile && setProfileOpen(!profileOpen)}
+              aria-label="Open profile menu"
+              aria-expanded={profileOpen}
               className="
                 flex
                 items-center
                 gap-3
-
                 rounded-2xl
-
                 bg-white
-
                 px-3
                 py-2
-
                 transition-all
                 duration-200
-
                 hover:shadow-md
               "
             >
@@ -241,43 +305,34 @@ export default function DashboardNavbar() {
                   w-10
                   items-center
                   justify-center
-
                   rounded-full
-
                   bg-gradient-to-br
                   from-blue-600
                   to-blue-500
-
                   font-semibold
                   text-white
                 "
               >
-                IA
+                {profileLoading ? "..." : initials}
               </div>
             </button>
+
+            {/* PROFILE DROPDOWN */}
 
             <div
               className={`
                 absolute
                 right-0
                 top-14
-
                 w-72
-
                 overflow-hidden
-
                 rounded-[28px]
-
                 border
                 border-slate-200
-
                 bg-white
-
                 shadow-xl
-
                 transition-all
                 duration-200
-
                 ${
                   profileOpen
                     ? "visible opacity-100 translate-y-0"
@@ -292,53 +347,56 @@ export default function DashboardNavbar() {
                       flex
                       h-12
                       w-12
+                      shrink-0
                       items-center
                       justify-center
-
                       rounded-full
-
                       bg-gradient-to-br
                       from-blue-600
                       to-blue-500
-
                       font-bold
                       text-white
                     "
                   >
-                    IA
+                    {profileLoading ? "..." : initials}
                   </div>
 
-                  <div>
-                    <h3 className="font-semibold text-slate-950">
-                      Isha Aggarwal
+                  <div className="min-w-0">
+                    <h3 className="truncate font-semibold text-slate-950">
+                      {profileLoading
+                        ? "Loading profile..."
+                        : user?.name || "User"}
                     </h3>
 
-                    <p className="text-sm text-slate-500">Roll No. 220101234</p>
+                    <p className="text-sm text-slate-500">
+                      {user ? getProfileSubtitle() : ""}
+                    </p>
                   </div>
                 </div>
+
+                {user?.email && (
+                  <p className="mt-3 break-all text-xs text-slate-500">
+                    {user.email}
+                  </p>
+                )}
               </div>
 
               <div className="p-3">
                 <Link
                   href="/dashboard/change-password"
+                  onClick={() => setProfileOpen(false)}
                   className="
                     flex
                     w-full
                     items-center
-
                     rounded-2xl
-
                     bg-blue-50
-
                     px-4
                     py-3
-
                     font-medium
                     text-blue-700
-
                     transition-all
                     duration-200
-
                     hover:bg-blue-100
                   "
                 >
@@ -353,18 +411,14 @@ export default function DashboardNavbar() {
                     w-full
                     items-center
                     gap-3
-
                     rounded-2xl
                     bg-red-50
                     px-4
                     py-3
-
                     font-medium
                     text-red-600
-
                     transition-all
                     duration-200
-
                     hover:bg-red-100
                   "
                 >

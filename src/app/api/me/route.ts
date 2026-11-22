@@ -33,15 +33,17 @@ export async function GET() {
         }
 
         const user = await prisma.user.findUnique({
-            where: {
-                id: authUser.id,
-            },
-            select: {
-                id: true,
-                name: true,
-                email: true,
-                role: true,
-            },
+          where: {
+            id: authUser.id,
+          },
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            role: true,
+            rollNumber: true,
+            clubType: true,
+          },
         });
 
         if (!user) {
