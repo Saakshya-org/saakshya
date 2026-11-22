@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -7,11 +8,12 @@ import {
   ChevronRight,
   Loader2,
   RefreshCw,
-  Sparkles,
 } from "lucide-react";
 import EventPreviewCard, {
   EventPreviewData,
 } from "@/components/dashboard/shared/EventPreviewCard";
+
+type EventFilter = "ALL" | "CS" | "GP";
 
 type Event = EventPreviewData & {
   createdAt?: string;
@@ -26,14 +28,22 @@ type EventSegment = {
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
+function normalizeEventType(type: unknown): "CS" | "GP" | null {
+  const normalized = String(type ?? "")
+    .toUpperCase()
+    .replace(/[\s\_-]/g, "");
+
+  if (normalized === "CS" || normalized === "COMMUNITYSERVICE") return "CS";
+  if (normalized === "GP" || normalized === "GENERALPROFICIENCY") return "GP";
+  return null;
+}
+
 function parseDate(value: string) {
   const dateOnly = value.slice(0, 10);
-
   if (/^\d{4}-\d{2}-\d{2}$/.test(dateOnly)) {
     const [year, month, day] = dateOnly.split("-").map(Number);
     return new Date(year, month - 1, day);
   }
-
   return new Date(value);
 }
 
@@ -62,7 +72,7 @@ function isSameDay(a: Date, b: Date) {
 }
 
 function getEventColor(type: Event["type"]) {
-  return type === "CS"
+  return normalizeEventType(type) === "CS"
     ? {
         strip:
           "border-blue-200/90 bg-gradient-to-r from-blue-50 to-sky-100/90 hover:from-blue-100 hover:to-sky-100",
@@ -88,7 +98,7 @@ export default function ClubDashboard() {
   const [error, setError] = useState("");
   const [selectedEvent, setSelectedEvent] =
     useState<Event | null>(null);
-
+  const [activeFilter, setActiveFilter] = useState<EventFilter>("ALL");
   const [currentMonth, setCurrentMonth] = useState(() => {
     const today = new Date();
     return new Date(today.getFullYear(), today.getMonth(), 1);
@@ -103,6 +113,7 @@ export default function ClubDashboard() {
   });
 
   // FETCH EVENTS
+
   const fetchEvents = useCallback(
     async (showRefresh = false) => {
       if (showRefresh) {
@@ -164,6 +175,7 @@ export default function ClubDashboard() {
   }, [fetchEvents]);
 
   // CALENDAR WEEKS
+
   const weeks = useMemo(() => {
     const firstDay = new Date(year, month, 1).getDay();
     const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -189,12 +201,19 @@ export default function ClubDashboard() {
   }, [year, month]);
 
   // EVENTS VISIBLE IN CURRENT MONTH
+
   const visibleEvents = useMemo(() => {
     const monthStart = startOfDay(new Date(year, month, 1));
     const monthEnd = startOfDay(new Date(year, month + 1, 0));
 
     return events.filter((event) => {
       if (!event.date) return false;
+
+      const eventType = normalizeEventType(event.type);
+
+      if (activeFilter !== "ALL" && eventType !== activeFilter) {
+        return false;
+      }
 
       const start = getEventStart(event);
       const end = getEventEnd(event);
@@ -211,25 +230,24 @@ export default function ClubDashboard() {
         start.getTime() <= monthEnd.getTime()
       );
     });
-  }, [events, year, month]);
+  }, [events, year, month, activeFilter]);
 
   // MULTI-DAY EVENT SEGMENTS
+
   const weekSegments = useMemo(() => {
     return weeks.map((week) => {
       const weekStart = startOfDay(week[0]);
       const weekEnd = startOfDay(week[6]);
 
-      const overlappingEvents = visibleEvents.filter(
-        (event) => {
-          const eventStart = getEventStart(event);
-          const eventEnd = getEventEnd(event);
+      const overlappingEvents = visibleEvents.filter((event) => {
+        const eventStart = getEventStart(event);
+        const eventEnd = getEventEnd(event);
 
-          return (
-            eventEnd.getTime() >= weekStart.getTime() &&
-            eventStart.getTime() <= weekEnd.getTime()
-          );
-        }
-      );
+        return (
+          eventEnd.getTime() >= weekStart.getTime() &&
+          eventStart.getTime() <= weekEnd.getTime()
+        );
+      });
 
       const segments: EventSegment[] = [];
 
@@ -249,15 +267,13 @@ export default function ClubDashboard() {
 
         const startColumn =
           Math.round(
-            (segmentStart.getTime() -
-              weekStart.getTime()) /
+            (segmentStart.getTime() - weekStart.getTime()) /
               86400000
           ) + 1;
 
         const endColumn =
           Math.round(
-            (segmentEnd.getTime() -
-              weekStart.getTime()) /
+            (segmentEnd.getTime() - weekStart.getTime()) /
               86400000
           ) + 1;
 
@@ -270,6 +286,7 @@ export default function ClubDashboard() {
       });
 
       // Assign non-overlapping events to separate lanes.
+
       const lanes: EventSegment[][] = [];
 
       segments.forEach((segment) => {
@@ -287,7 +304,6 @@ export default function ClubDashboard() {
           );
 
           if (!overlaps) break;
-
           lane++;
         }
 
@@ -303,14 +319,21 @@ export default function ClubDashboard() {
       return {
         week,
         segments,
-        hiddenSegments: segments.filter(
-          (segment) => segment.lane >= 2
-        ),
       };
     });
   }, [weeks, visibleEvents]);
 
+  // CS / GP FILTERS
+
+  function handleFilterClick(filter: "CS" | "GP") {
+    setActiveFilter((previous) =>
+      previous === filter ? "ALL" : filter
+    );
+    setSelectedEvent(null);
+  }
+
   // MONTH NAVIGATION
+
   function changeMonth(direction: number) {
     setCurrentMonth(
       new Date(year, month + direction, 1)
@@ -335,6 +358,7 @@ export default function ClubDashboard() {
   }
 
   // LOADING STATE
+
   if (loading) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
@@ -347,9 +371,12 @@ export default function ClubDashboard() {
   }
 
   // MAIN CALENDAR
+
   return (
     <div className="w-full space-y-3 p-3 lg:p-4">
+
       {/* Notifications */}
+
       {error && (
         <div
           className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-xs shadow-sm ${
@@ -373,9 +400,13 @@ export default function ClubDashboard() {
       )}
 
       {/* Main calendar container */}
+
       <div className="overflow-hidden rounded-2xl border border-blue-100/80 bg-white shadow-[0_14px_38px_rgba(30,64,175,0.08)]">
+
         {/* Month navigation */}
+
         <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
+
           <div className="flex min-w-0 items-center gap-2.5">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50">
               <CalendarDays className="h-4 w-4 text-blue-600" />
@@ -393,9 +424,12 @@ export default function ClubDashboard() {
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
+
             <button
               type="button"
               onClick={goToToday}
+              title="Go to today's date and view today's events"
+              aria-label="Today: Go to today's date and view today's events"
               className="hidden rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-semibold text-slate-600 transition hover:bg-slate-50 sm:block"
             >
               Today
@@ -432,37 +466,60 @@ export default function ClubDashboard() {
                 }`}
               />
             </button>
+
           </div>
         </div>
 
-        {/* Event legend */}
+        {/* CS / GP FILTER PILLS */}
+
         <div className="flex flex-wrap items-center gap-2.5 border-b border-blue-100/70 bg-gradient-to-r from-blue-50/80 via-white to-violet-50/70 px-4 py-2">
-          <div className="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white/90 px-2.5 py-1 shadow-sm">
+
+          <button
+            type="button"
+            onClick={() => handleFilterClick("CS")}
+            aria-pressed={activeFilter === "CS"}
+            className={`inline-flex items-center gap-2 rounded-full border px-2.5 py-1 shadow-sm transition-all ${
+              activeFilter === "CS" || activeFilter === "ALL"
+                ? "border-blue-200 bg-white opacity-100"
+                : "border-slate-200 bg-slate-100 opacity-45"
+            }`}
+          >
             <span className="h-2 w-2 rounded-full bg-blue-500 shadow-[0_0_0_3px_rgba(59,130,246,0.12)]" />
             <span className="text-[10px] font-semibold text-blue-800">
               Community Service
             </span>
-          </div>
+          </button>
 
-          <div className="inline-flex items-center gap-2 rounded-full border border-violet-100 bg-white/90 px-2.5 py-1 shadow-sm">
+          <button
+            type="button"
+            onClick={() => handleFilterClick("GP")}
+            aria-pressed={activeFilter === "GP"}
+            className={`inline-flex items-center gap-2 rounded-full border px-2.5 py-1 shadow-sm transition-all ${
+              activeFilter === "GP" || activeFilter === "ALL"
+                ? "border-violet-200 bg-white opacity-100"
+                : "border-slate-200 bg-slate-100 opacity-45"
+            }`}
+          >
             <span className="h-2 w-2 rounded-full bg-violet-500 shadow-[0_0_0_3px_rgba(139,92,246,0.12)]" />
             <span className="text-[10px] font-semibold text-violet-800">
               General Proficiency
             </span>
-          </div>
+          </button>
 
-          <span className="ml-auto hidden items-center gap-1 text-[9px] text-slate-400 sm:flex">
-            <Sparkles className="h-3 w-3 text-blue-400" />
-            Select an event to view details
-          </span>
         </div>
 
         {/* Calendar and preview */}
+
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_292px] lg:items-start">
+
           {/* Calendar */}
+
           <div className="min-w-0 self-start border-b border-blue-100/70 bg-gradient-to-br from-slate-50/70 via-white to-blue-50/30 lg:border-b-0 lg:border-r">
+
             {/* Weekday headers */}
+
             <div className="grid grid-cols-7 border-b border-slate-200/80 bg-slate-100/70">
+
               {WEEKDAYS.map((day, index) => (
                 <div
                   key={day + index}
@@ -477,31 +534,32 @@ export default function ClubDashboard() {
                   </span>
                 </div>
               ))}
+
             </div>
 
             {/* Calendar weeks */}
+
             <div
               className="grid"
               style={{
                 gridTemplateRows: `repeat(${weeks.length}, 68px)`,
               }}
             >
+
               {weekSegments.map(
-                (
-                  { week, segments, hiddenSegments },
-                  weekIndex
-                ) => (
+                ({ week, segments }, weekIndex) => (
                   <div
                     key={`week-${weekIndex}`}
                     className="relative grid h-[68px] grid-cols-7 border-b border-slate-200/80 last:border-b-0"
                   >
+
                     {/* Date cells */}
+
                     {week.map((date, dayIndex) => {
                       const isCurrentMonth =
                         date.getMonth() === month;
 
                       const today = new Date();
-
                       const isToday = isSameDay(date, today);
 
                       const isSelectedEventDay =
@@ -522,6 +580,7 @@ export default function ClubDashboard() {
                               : "bg-white"
                           } hover:bg-blue-50/50`}
                         >
+
                           <div className="flex justify-center pt-1.5">
                             <span
                               className={`relative flex h-[23px] min-w-[23px] items-center justify-center rounded-full text-[10px] font-semibold transition-all duration-200 ${
@@ -537,18 +596,30 @@ export default function ClubDashboard() {
                               {date.getDate()}
                             </span>
                           </div>
+
                         </div>
                       );
                     })}
 
-                    {/* Event strips */}
-                    <div className="pointer-events-none absolute inset-x-0 top-[28px]">
-                      {segments
-                        .filter((segment) => segment.lane < 2)
-                        .map((segment) => {
+                    {/* Scrollable event strips: all lanes are retained. */}
+
+                    <div className="pointer-events-auto absolute inset-x-0 top-[28px] z-10 h-[38px] overflow-y-auto overscroll-contain [scrollbar-width:thin]">
+                      <div
+                        className="relative w-full"
+                        style={{
+                          height: `${
+                            Math.max(
+                              0,
+                              ...segments.map((segment) => segment.lane)
+                            ) * 18 +
+                            (segments.length ? 17 : 0)
+                          }px`,
+                        }}
+                      >
+
+                        {segments.map((segment) => {
                           const event = segment.event;
                           const colors = getEventColor(event.type);
-
                           const isSelected =
                             selectedEvent?.id === event.id;
 
@@ -570,6 +641,7 @@ export default function ClubDashboard() {
                                 top: `${segment.lane * 18}px`,
                               }}
                             >
+
                               <button
                                 type="button"
                                 onMouseEnter={() =>
@@ -590,6 +662,7 @@ export default function ClubDashboard() {
                                     : ""
                                 }`}
                               >
+
                                 <span
                                   className={`h-3 w-1 shrink-0 rounded-full ${colors.dot}`}
                                 />
@@ -603,35 +676,26 @@ export default function ClubDashboard() {
                                 <span
                                   className={`hidden shrink-0 rounded px-1 py-0.5 text-[7px] font-extrabold tracking-wide sm:block ${colors.badge}`}
                                 >
-                                  {event.type}
+                                  {normalizeEventType(event.type) ?? event.type}
                                 </span>
+
                               </button>
                             </div>
                           );
                         })}
 
-                      {/* Additional events indicator */}
-                      {hiddenSegments.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setSelectedEvent(
-                              hiddenSegments[0].event
-                            )
-                          }
-                          className="pointer-events-auto absolute right-1 top-[39px] rounded-md border border-slate-200 bg-white/95 px-1.5 py-0.5 text-[8px] font-bold text-slate-500 shadow-sm transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
-                        >
-                          +{hiddenSegments.length} more
-                        </button>
-                      )}
+                      </div>
                     </div>
+
                   </div>
                 )
               )}
+
             </div>
           </div>
 
           {/* Event preview - no registration functionality */}
+
           <aside
             className="min-w-0 overflow-hidden bg-gradient-to-br from-blue-50/80 via-white to-violet-50/50 p-3 lg:min-h-0"
             style={{
@@ -642,10 +706,13 @@ export default function ClubDashboard() {
               <EventPreviewCard event={selectedEvent} />
             </div>
           </aside>
+
         </div>
 
         {/* Footer */}
+
         <div className="flex items-center justify-between gap-2 border-t border-blue-100/70 bg-gradient-to-r from-white via-slate-50 to-blue-50/50 px-4 py-2">
+
           <p className="text-[9px] font-medium text-slate-400">
             {visibleEvents.length === 0
               ? "No events scheduled this month"
@@ -653,6 +720,7 @@ export default function ClubDashboard() {
           </p>
 
           <div className="flex items-center gap-3">
+
             <span className="flex items-center gap-1 text-[9px] font-semibold text-blue-700">
               <span className="h-1.5 w-1.5 rounded-full bg-blue-500" />
               CS
@@ -662,8 +730,10 @@ export default function ClubDashboard() {
               <span className="h-1.5 w-1.5 rounded-full bg-violet-500" />
               GP
             </span>
+
           </div>
         </div>
+
       </div>
     </div>
   );
