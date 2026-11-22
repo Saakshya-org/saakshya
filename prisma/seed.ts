@@ -1,3 +1,4 @@
+
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/prisma";
 
@@ -5,13 +6,13 @@ async function main() {
     const hashedPassword = await bcrypt.hash("123456", 10);
 
     // -----------------------------
-    // USERS
+    // MENTORS
     // -----------------------------
 
     const mentor1 = await prisma.user.create({
         data: {
-            name: "Test Mentor One",
-            email: "mentor1@test.com",
+            name: "Vaishali Sahu",
+            email: "vaishali@test.com",
             password: hashedPassword,
             role: "MENTOR",
         },
@@ -19,136 +20,157 @@ async function main() {
 
     const mentor2 = await prisma.user.create({
         data: {
-            name: "Test Mentor Two",
-            email: "mentor2@test.com",
+            name: "Shrutimita Mehta",
+            email: "shrutimita@test.com",
             password: hashedPassword,
             role: "MENTOR",
         },
     });
 
-    const student1 = await prisma.user.create({
+    // -----------------------------
+    // STUDENTS
+    // -----------------------------
+
+    const isha = await prisma.user.create({
         data: {
-            name: "Test Student One",
-            email: "student1@test.com",
+            name: "Isha Aggarwal",
+            email: "isha@test.com",
+            rollNumber: "23csu129",
             password: hashedPassword,
             role: "STUDENT",
             mentorId: mentor1.id,
         },
     });
 
-    const student2 = await prisma.user.create({
+    const ishita = await prisma.user.create({
         data: {
-            name: "Test Student Two",
-            email: "student2@test.com",
+            name: "Ishita Tanwar",
+            email: "ishita@test.com",
+            rollNumber: "23csu133",
+            password: hashedPassword,
+            role: "STUDENT",
+            mentorId: mentor1.id,
+        },
+    });
+
+    const jahnavi = await prisma.user.create({
+        data: {
+            name: "Jahnavi",
+            email: "jahnavi@test.com",
+            rollNumber: "23csu134",
+            password: hashedPassword,
+            role: "STUDENT",
+            mentorId: mentor1.id,
+        },
+    });
+
+    const disha = await prisma.user.create({
+        data: {
+            name: "Disha Uppal",
+            email: "disha@test.com",
+            rollNumber: "23csu102",
             password: hashedPassword,
             role: "STUDENT",
             mentorId: mentor2.id,
         },
     });
 
-    const club = await prisma.user.create({
+    const preeti = await prisma.user.create({
         data: {
-            name: "Computer Science Club",
-            email: "club@test.com",
+            name: "Preeti Yadav",
+            email: "preeti@test.com",
+            rollNumber: "23csu144",
+            password: hashedPassword,
+            role: "STUDENT",
+            mentorId: mentor2.id,
+        },
+    });
+
+    // -----------------------------
+    // CLUBS
+    // -----------------------------
+
+    const yukti = await prisma.user.create({
+        data: {
+            name: "Club Yukti",
+            email: "yukti@test.com",
             password: hashedPassword,
             role: "CLUB",
             clubType: "CS",
         },
     });
 
-    // -----------------------------
-    // EVENTS
-    // -----------------------------
-
-    const csEvent = await prisma.event.create({
+    const prayaas = await prisma.user.create({
         data: {
-            title: "Community Clean-Up Drive",
-            description:
-                "A campus and community clean-up activity organized by the Computer Science Club.",
-            location: "University Campus",
-            date: new Date("2026-08-20"),
-            clubId: club.id,
-            type: "CS",
-            csHours: 3,
+            name: "Prayaas Club",
+            email: "prayaas@test.com",
+            password: hashedPassword,
+            role: "CLUB",
+            clubType: "CS",
         },
     });
 
-    const gpEvent = await prisma.event.create({
+    const hood = await prisma.user.create({
         data: {
-            title: "AI Workshop",
-            description:
-                "Hands-on workshop covering practical applications of artificial intelligence.",
-            location: "Computer Science Lab",
-            date: new Date("2026-08-25"),
-            clubId: club.id,
-            type: "CS",
-            csHours: 2,
-        },
-    });
-
-    const pastEvent = await prisma.event.create({
-        data: {
-            title: "Blood Donation Camp",
-            description:
-                "Community blood donation initiative conducted in partnership with a local organization.",
-            location: "University Auditorium",
-            date: new Date("2026-07-15"),
-            clubId: club.id,
-            type: "CS",
-            csHours: 4,
+            name: "HOOD Club",
+            email: "hood@test.com",
+            password: hashedPassword,
+            role: "CLUB",
+            clubType: "GP",
         },
     });
 
     // -----------------------------
-    // REGISTRATIONS
+    // CLUB MEMBERSHIPS
     // -----------------------------
 
-    await prisma.registration.create({
-        data: {
-            studentId: student1.id,
-            eventId: csEvent.id,
-            attended: false,
-        },
+    await prisma.clubMembership.createMany({
+        data: [
+            // Club Yukti: 3 students
+            {
+                studentId: isha.id,
+                clubId: yukti.id,
+            },
+            {
+                studentId: ishita.id,
+                clubId: yukti.id,
+            },
+            {
+                studentId: jahnavi.id,
+                clubId: yukti.id,
+            },
+
+            // HOOD Club: 2 students
+            {
+                studentId: disha.id,
+                clubId: hood.id,
+            },
+            {
+                studentId: preeti.id,
+                clubId: hood.id,
+            },
+        ],
     });
 
-    await prisma.registration.create({
-        data: {
-            studentId: student1.id,
-            eventId: gpEvent.id,
-            attended: false,
-        },
-    });
+    // -----------------------------
+    // COMPLETION
+    // -----------------------------
 
-    await prisma.registration.create({
-        data: {
-            studentId: student1.id,
-            eventId: pastEvent.id,
-            attended: true,
-        },
-    });
-
-    await prisma.registration.create({
-        data: {
-            studentId: student2.id,
-            eventId: csEvent.id,
-            attended: true,
-        },
-    });
-
-    await prisma.registration.create({
-        data: {
-            studentId: student2.id,
-            eventId: pastEvent.id,
-            attended: false,
-        },
-    });
-
-    console.log("✅ Seed data created successfully");
+    console.log("Seed data created successfully!");
+    console.log("Mentors: 2");
+    console.log("Students: 5");
+    console.log("CS Clubs: 2");
+    console.log("GP Clubs: 1");
+    console.log("Club Yukti members: 3");
+    console.log("HOOD Club members: 2");
+    console.log("Prayaas Club members: 0");
+    console.log("Events: 0");
+    console.log("Registrations: 0");
 }
 
 main()
     .catch((error) => {
-        console.error("❌ Seed failed:", error);
+        console.error("Seed failed:", error);
         process.exit(1);
     })
     .finally(async () => {
