@@ -1,35 +1,93 @@
+
 import { NextResponse } from "next/server";
 import { getUserFromToken } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
-    const user = await getUserFromToken();
+    try {
+        const user = await getUserFromToken();
 
-    if (!user || user.role !== "STUDENT") {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
-    }
+        if (!user || user.role !== "STUDENT") {
+        return NextResponse.json(
+            { error: "Unauthorized" },
+            { status: 403 }
+        );
+        }
 
-    const registrations = await prisma.registration.findMany({
+        // 1. Calculate CS hours from attended internal events.
+        const registrations = await prisma.registration.findMany({
         where: {
             studentId: user.id,
             attended: true,
             event: {
-                type: "CS",
-            }
-        },
-        include: {
-            event: {
-                select: { csHours: true },
+            type: "CS",
             },
         },
-    });
+        select: {
+            event: {
+            select: {
+                csHours: true,
+            },
+            },
+        },
+        });
 
-    // Sum up the CS hours from all attended events by adding the csHours field of each event
-    // ignores null values (for non-CS events) by using the nullish coalescing operator (??) to treat them as 0
-    const totalCS = registrations.reduce(
-        (sum, r) => sum + (r.event.csHours ?? 0),
+        const eventCSHours = registrations.reduce(
+        (sum, registration) =>
+            sum + (registration.event.csHours ?? 0),
         0
-    );
+        );
 
-    return NextResponse.json({ totalCS });
+        // 2. Fetch only approved external CS submissions.
+        const approvedSubmissions = await prisma.submission.findMany({
+        where: {
+            studentId: user.id,
+            category: "CS",
+            status: "APPROVED",
+        },
+        select: {
+            details: true,
+        },
+        });
+
+        // 3. Add the hours claimed in those approved submissions.
+        const externalCSHours = approvedSubmissions.reduce(
+        (sum, submission) => {
+            const details = submission.details as {
+            hours?: unknown;
+            };
+
+            const hours = Number(details?.hours);
+
+            return sum +
+            (Number.isFinite(hours) && hours > 0 ? hours : 0);
+        },
+        0
+        );
+
+        // 4. Combine internal and approved external CS hours.
+        const totalCS = eventCSHours + externalCSHours;
+
+        return NextResponse.json(
+        {
+            totalCS,
+            eventCSHours,
+            externalCSHours,
+        },
+        {
+            headers: {
+            "Cache-Control": "private, no-store, max-age=0",
+            },
+        }
+        );
+    } catch (error) {
+        console.error("Error calculating student CS hours:", error);
+
+        return NextResponse.json(
+        { error: "Failed to calculate CS hours" },
+        { status: 500 }
+        );
+    }
 }
