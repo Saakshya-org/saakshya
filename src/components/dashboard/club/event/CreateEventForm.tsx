@@ -147,7 +147,11 @@ function getEventAllocation(category: string, date: string, isCSClub: boolean) {
   return getEventSOPAllocation(category, isWorkingDay, isCSClub);
 }
 
-export default function CreateEventForm() {
+type CreateEventFormProps = {
+  onSuccess?: () => void;
+};
+
+export default function CreateEventForm({ onSuccess }: CreateEventFormProps) {
   const form = useCreateEventForm();
   const [clubType, setClubType] = useState<"CS" | "GP" | null>(null);
   const [profileLoading, setProfileLoading] = useState(true);
@@ -443,6 +447,7 @@ export default function CreateEventForm() {
       alert("Event submitted successfully! It is now pending approval.");
 
       form.reset();
+      onSuccess?.();
     } catch (error) {
       console.error("Event submission error:", error);
       alert("Something went wrong while submitting the event.");

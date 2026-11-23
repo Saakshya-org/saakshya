@@ -21,9 +21,6 @@ import UploadZone from "@/components/ui/form/UploadZone";
 import { GP_ACTIVITY_TYPES } from "@/lib/gp/activity-config";
 import NumberField from "@/components/ui/form/NumberField";
 
-type GPSubmissionProps = {
-  category: "upskilling" | "technical" | "sports";
-};
 const ACTIVITY_LAYOUT = {
   "Online Course": "learning",
   Certification: "learning",
@@ -51,7 +48,15 @@ const ACTIVITY_LAYOUT = {
   Other: "other",
 } as const;
 
-export default function GPSubmission({ category }: GPSubmissionProps) {
+type GPSubmissionProps = {
+  category: "upskilling" | "technical" | "sports";
+  onSuccess?: () => void;
+};
+
+export default function GPSubmission({
+  category,
+  onSuccess,
+}: GPSubmissionProps) {
   const form = useGPForm();
   const activityType = form.watch("activityType");
   const activityLayout = activityType
@@ -162,10 +167,18 @@ export default function GPSubmission({ category }: GPSubmissionProps) {
 
       if (!response.ok) {
         console.error("GP submission failed:", result);
+        alert(result.error || "Unable to submit your activity.");
         return;
       }
 
-      console.log("GP submission successful:", result);
+      alert(
+        "Your General Proficiency submission has been submitted successfully!",
+      );
+
+      form.reset();
+      onSuccess?.();
+
+      window.dispatchEvent(new Event("submissions-updated"));
     } catch (error) {
       console.error("GP submission error:", error);
     }

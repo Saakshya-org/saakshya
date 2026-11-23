@@ -97,9 +97,9 @@ export default function DashboardNavbar() {
       "/dashboard/student/portfolio": "Portfolio",
 
       // Club
-      "/dashboard/club": "Dashboard",
-      "/dashboard/club/event": "Create Event",
-      "/dashboard/club/post-event": "Post Event",
+      "/dashboard/club": "Calendar",
+      "/dashboard/club/event/create": "Event",
+      "/dashboard/club/event": "Event",
       "/dashboard/club/attendance": "Attendance",
 
       // Mentor

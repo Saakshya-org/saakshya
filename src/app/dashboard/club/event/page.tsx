@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Loader2, CalendarDays } from "lucide-react";
 
@@ -93,82 +93,77 @@ export default function ClubEventsPage() {
   const [status, setStatus] = useState<EventStatusFilter>("all");
 
   // FETCH EVENTS
-  useEffect(() => {
-    async function fetchEvents() {
-      try {
-        setLoading(true);
+  const fetchEvents = useCallback(async () => {
+    try {
+      setLoading(true);
 
-        const response = await fetch("/api/events", {
-          credentials: "include",
-        });
+      const response = await fetch("/api/events", {
+        credentials: "include",
+        cache: "no-store",
+      });
 
-        const data = await response.json();
+      const data = await response.json();
 
-        if (!response.ok) {
-          throw new Error(data.error || "Unable to fetch events.");
-        }
-
-        const apiEvents: ApiEvent[] = Array.isArray(data.events)
-          ? data.events
-          : [];
-
-        const mappedEvents: EventCardData[] = apiEvents.map((event) => {
-          const eventDate = new Date(event.date);
-
-          const firstSchedule = event.schedules?.[0];
-
-          const eventStatus = getEventStatus(event.schedules);
-
-          return {
-            id: event.id,
-            title: event.title,
-            description: event.description,
-            image: event.posterUrl ?? undefined,
-            eventType: event.type,
-            csHours: event.csHours,
-            requestedCSHours: event.requestedCSHours,
-            csHoursRequestStatus: event.csHoursRequestStatus,
-
-            category:
-              event.type === "CS" ? "Community Service" : "General Proficiency",
-
-            date: firstSchedule
-              ? new Date(firstSchedule.date).toLocaleDateString("en-IN", {
-                  day: "2-digit",
-                  month: "short",
-                  year: "numeric",
-                  timeZone: "UTC",
-                })
-              : eventDate.toLocaleDateString("en-IN", {
-                  day: "2-digit",
-                  month: "short",
-                  year: "numeric",
-                }),
-
-            time:
-              firstSchedule?.startTime ??
-              eventDate.toLocaleTimeString("en-IN", {
-                hour: "2-digit",
-                minute: "2-digit",
-              }),
-
-            location: event.location,
-            registrations: event._count?.registrations ?? 0,
-            status: eventStatus,
-          };
-        });
-
-        setEvents(mappedEvents);
-        setError("");
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Something went wrong.");
-      } finally {
-        setLoading(false);
+      if (!response.ok) {
+        throw new Error(data.error || "Unable to fetch events.");
       }
-    }
 
-    fetchEvents();
+      const apiEvents: ApiEvent[] = Array.isArray(data.events)
+        ? data.events
+        : [];
+
+      const mappedEvents: EventCardData[] = apiEvents.map((event) => {
+        const eventDate = new Date(event.date);
+        const firstSchedule = event.schedules?.[0];
+        const eventStatus = getEventStatus(event.schedules);
+
+        return {
+          id: event.id,
+          title: event.title,
+          description: event.description,
+          image: event.posterUrl ?? undefined,
+          eventType: event.type,
+          csHours: event.csHours,
+          requestedCSHours: event.requestedCSHours,
+          csHoursRequestStatus: event.csHoursRequestStatus,
+
+          category:
+            event.type === "CS" ? "Community Service" : "General Proficiency",
+
+          date: firstSchedule
+            ? new Date(firstSchedule.date).toLocaleDateString("en-IN", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric",
+                timeZone: "UTC",
+              })
+            : eventDate.toLocaleDateString("en-IN"),
+
+          time:
+            firstSchedule?.startTime ??
+            eventDate.toLocaleTimeString("en-IN", {
+              hour: "2-digit",
+              minute: "2-digit",
+            }),
+
+          location: event.location,
+          registrations: event._count?.registrations ?? 0,
+          status: eventStatus,
+        };
+      });
+
+      setEvents(mappedEvents);
+      setError("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    void fetchEvents();
+  }, [fetchEvents]);
 
   // EVENT COUNTS
   const totalEvents = events.length;
@@ -318,7 +313,12 @@ export default function ClubEventsPage() {
         title="Create New Event"
         subtitle="Plan, organize and publish your club event."
       >
-        <CreateEventForm />
+        <CreateEventForm
+          onSuccess={async () => {
+            setCreateEventOpen(false);
+            await fetchEvents();
+          }}
+        />
       </SubmissionModal>
     </div>
   );

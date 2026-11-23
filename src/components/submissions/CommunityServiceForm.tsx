@@ -15,7 +15,11 @@ import { FormProvider } from "react-hook-form";
 import type { CommunityServiceFormData } from "@/lib/validations/community-service-schema";
 import FormFooter from "@/components/ui/form/FormFooter";
 
-export default function CommunityService() {
+type CommunityServiceProps = {
+  onSuccess?: () => void;
+};
+
+export default function CommunityService({ onSuccess }: CommunityServiceProps) {
   const [activeStep, setActiveStep] = useState("activity-details");
   const form = useCommunityServiceForm();
   const category = form.watch("category");
@@ -76,10 +80,18 @@ export default function CommunityService() {
 
       if (!response.ok) {
         console.error("Submission failed:", result);
+        alert(result.error || "Unable to submit your activity.");
         return;
       }
 
-      console.log("Submission successful:", result);
+      alert(
+        "Your Community Service submission has been submitted successfully!",
+      );
+
+      form.reset();
+      onSuccess?.();
+
+      window.dispatchEvent(new Event("submissions-updated"));
     } catch (error) {
       console.error("Submission error:", error);
     }
