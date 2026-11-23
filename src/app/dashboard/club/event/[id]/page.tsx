@@ -775,19 +775,10 @@ export default function ClubEventDetailsPage() {
             </div>
           </div>
 
-          <div className="mt-6 rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-10 text-center">
-            <FileText size={34} className="mx-auto text-slate-400" />
-
-            <h3 className="mt-4 font-semibold text-slate-800">
-              Report management is not connected yet
-            </h3>
-
-            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
-              There is no existing event report retrieval API available in the
-              current implementation. This section is kept ready for a future
-              integration.
-            </p>
-          </div>
+          <EmptyState
+            title="No Event Reports Yet"
+            description="Event reports and post-event documentation will appear here once they have been submitted. You can access and track your event documentation from this section."
+          />
         </section>
       )}
 
@@ -898,12 +889,34 @@ function EmptyState({
   description: string;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-      <Users size={35} className="text-slate-300" />
+    <div className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-blue-50/70 via-white to-slate-50 p-8 sm:p-12">
+      <div className="mx-auto flex max-w-lg flex-col items-center text-center">
+        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white text-blue-600 shadow-sm ring-1 ring-blue-100">
+          <FileText size={30} />
+        </div>
 
-      <h3 className="mt-4 font-semibold text-slate-800">{title}</h3>
+        <h3 className="mt-5 text-lg font-bold text-slate-900">
+          No Event Reports Yet
+        </h3>
 
-      <p className="mt-2 text-sm text-slate-500">{description}</p>
+        <p className="mt-2 text-sm leading-6 text-slate-500">
+          Event reports and post-event documentation will appear here once they
+          have been submitted. You can access and track your event documentation
+          from this section.
+        </p>
+
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+          <span className="rounded-full border border-blue-100 bg-white px-3 py-1.5 text-xs font-medium text-blue-700">
+            Event Summary
+          </span>
+          <span className="rounded-full border border-blue-100 bg-white px-3 py-1.5 text-xs font-medium text-blue-700">
+            Attendance Records
+          </span>
+          <span className="rounded-full border border-blue-100 bg-white px-3 py-1.5 text-xs font-medium text-blue-700">
+            Supporting Documents
+          </span>
+        </div>
+      </div>
     </div>
   );
 }
