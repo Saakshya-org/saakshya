@@ -20,9 +20,6 @@ import type { CreateEventFormData } from "@/lib/validations/create-event-schema"
 
 import { format } from "date-fns";
 
-// TEMPORARY: Connect this to the logged-in club profile later.
-const isCSClub = true;
-
 const EVENT_CATEGORIES = [
   "Seminar",
   "Workshop",
@@ -141,7 +138,7 @@ const CheckboxItem = ({
     <span className="text-sm text-slate-700">{label}</span>
   </label>
 );
-function getEventAllocation(category: string, date: string) {
+function getEventAllocation(category: string, date: string, isCSClub: boolean) {
   const selectedDate = date ? new Date(`${date}T00:00:00`) : new Date();
 
   const day = selectedDate.getDay();
@@ -150,8 +147,15 @@ function getEventAllocation(category: string, date: string) {
   return getEventSOPAllocation(category, isWorkingDay, isCSClub);
 }
 
-export default function CreateEventForm() {
+type CreateEventFormProps = {
+  onSuccess?: () => void;
+};
+
+export default function CreateEventForm({ onSuccess }: CreateEventFormProps) {
   const form = useCreateEventForm();
+  const [clubType, setClubType] = useState<"CS" | "GP" | null>(null);
+  const [profileLoading, setProfileLoading] = useState(true);
+  const [profileError, setProfileError] = useState("");
 
   const [activeStep, setActiveStep] = useState("event-details");
 
@@ -182,7 +186,13 @@ export default function CreateEventForm() {
   const ngoVisitIncluded = watch("ngoVisitIncluded");
   const eventCategory = watch("eventCategory");
   const startDate = watch("startDate");
-  const eventAllocation = getEventAllocation(eventCategory, startDate);
+  const isCSClub = clubType === "CS";
+
+  const eventAllocation = getEventAllocation(
+    eventCategory,
+    startDate,
+    isCSClub,
+  );
   const requestCSHoursChange = watch("requestCSHoursChange");
 
   const standardCSHours = eventAllocation.hours;
@@ -232,6 +242,40 @@ export default function CreateEventForm() {
     },
     0,
   );
+  useEffect(() => {
+    async function fetchClubProfile() {
+      try {
+        const response = await fetch("/api/me");
+
+        if (!response.ok) {
+          throw new Error("Unable to fetch club profile.");
+        }
+
+        const user = await response.json();
+
+        if (user.role !== "CLUB") {
+          throw new Error("Only club accounts can create events.");
+        }
+
+        if (user.clubType !== "CS" && user.clubType !== "GP") {
+          throw new Error("Your club has not been classified as CS or GP.");
+        }
+
+        setClubType(user.clubType);
+      } catch (error) {
+        console.error("Club profile error:", error);
+        setProfileError(
+          error instanceof Error
+            ? error.message
+            : "Unable to load club profile.",
+        );
+      } finally {
+        setProfileLoading(false);
+      }
+    }
+
+    fetchClubProfile();
+  }, []);
 
   useEffect(() => {
     if (!startDate || !endDate || oneDayEvent || sameTimeAllDates) {
@@ -403,11 +447,32 @@ export default function CreateEventForm() {
       alert("Event submitted successfully! It is now pending approval.");
 
       form.reset();
+      onSuccess?.();
     } catch (error) {
       console.error("Event submission error:", error);
       alert("Something went wrong while submitting the event.");
     }
   };
+  if (profileLoading) {
+    return (
+      <div className="flex min-h-[300px] items-center justify-center">
+        <p className="text-sm text-slate-500">Loading club profile...</p>
+      </div>
+    );
+  }
+
+  if (profileError || !clubType) {
+    return (
+      <div className="mx-auto max-w-xl rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
+        <p className="font-semibold text-red-700">
+          Unable to load club information
+        </p>
+        <p className="mt-2 text-sm text-red-600">
+          {profileError || "Club classification not found."}
+        </p>
+      </div>
+    );
+  }
 
   return (
     <FormProvider {...form}>

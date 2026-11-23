@@ -150,6 +150,16 @@ export default function RecentSubmissions() {
 
   useEffect(() => {
     void fetchSubmissions(showHistory);
+
+    const handleSubmissionUpdate = () => {
+      void fetchSubmissions(showHistory);
+    };
+
+    window.addEventListener("submissions-updated", handleSubmissionUpdate);
+
+    return () => {
+      window.removeEventListener("submissions-updated", handleSubmissionUpdate);
+    };
   }, [fetchSubmissions, showHistory]);
 
   const filteredSubmissions = useMemo(() => {

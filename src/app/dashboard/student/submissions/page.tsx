@@ -185,7 +185,7 @@ export default function SubmissionsPage() {
         title="Community Service Submission"
         subtitle="Submit community service activities for mentor verification."
       >
-        <CommunityServiceForm />
+        <CommunityServiceForm onSuccess={() => setOpenCS(false)} />
       </SubmissionModal>
       <SubmissionModal
         open={openGP}
@@ -196,7 +196,13 @@ export default function SubmissionsPage() {
         title="General Proficiency Submission"
         subtitle="Submit your activity for mentor verification."
       >
-        <GPSubmission category={gpCategory!} />{" "}
+        <GPSubmission
+          category={gpCategory!}
+          onSuccess={() => {
+            setOpenGP(false);
+            setGpCategory(null);
+          }}
+        />{" "}
       </SubmissionModal>
     </div>
   );

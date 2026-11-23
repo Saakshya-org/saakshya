@@ -73,11 +73,11 @@ export default function LoginPage() {
               break;
 
             case "MENTOR":
-              router.push("/dashboard/mentor");
+              router.push("/dashboard/mentor/review");
               break;
 
             case "CLUB":
-              router.push("/dashboard/club");
+              router.push("/dashboard/club/event");
               break;
 
             default:

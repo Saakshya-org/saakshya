@@ -47,9 +47,16 @@ const studentMenu = [
 ];
 
 const clubMenu = [
-  { name: "Dashboard", path: "/dashboard/club", icon: LayoutDashboard },
-  { name: "Create Event", path: "/dashboard/club/event", icon: CalendarPlus },
-  { name: "Post Event", path: "/dashboard/club/post-event", icon: FileText },
+  {
+    name: "Event",
+    path: "/dashboard/club/event",
+    icon: CalendarPlus,
+  },
+  {
+    name: "Calendar",
+    path: "/dashboard/club",
+    icon: CalendarDays,
+  },
   {
     name: "Attendance",
     path: "/dashboard/club/attendance",

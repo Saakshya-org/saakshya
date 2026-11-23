@@ -661,7 +661,20 @@ export async function GET() {
           },
           take: 1,
         },
+
+        // Fetch individual event dates and timings
+        schedules: {
+          orderBy: {
+            date: "asc" as const,
+          },
+          select: {
+            date: true,
+            startTime: true,
+            endTime: true,
+          },
+        },
       },
+
       orderBy: {
         date: "asc" as const,
       },

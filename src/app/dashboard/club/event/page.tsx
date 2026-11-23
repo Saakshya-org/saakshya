@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Loader2, CalendarDays } from "lucide-react";
 
@@ -23,12 +23,63 @@ type ApiEvent = {
   description: string;
   location: string;
   date: string;
+  startDate?: string | null;
+  endDate?: string | null;
   type: "CS" | "GP";
   posterUrl?: string | null;
+
+  // CS Hours fields belong to the event, not its schedules.
+  csHours: number | null;
+  requestedCSHours: number | null;
+  csHoursRequestStatus: "NOT_REQUIRED" | "PENDING" | "APPROVED" | "REJECTED";
+
+  schedules?: {
+    date: string;
+    startTime: string;
+    endTime: string;
+  }[];
+
   _count?: {
     registrations: number;
   };
 };
+
+function getEventStatus(
+  schedules: ApiEvent["schedules"],
+): "upcoming" | "ongoing" | "completed" {
+  if (!schedules || schedules.length === 0) {
+    return "completed";
+  }
+
+  const now = Date.now();
+
+  const sessions = schedules.map((schedule) => {
+    const date = schedule.date.slice(0, 10);
+
+    // Interpret schedule timings in Indian Standard Time.
+    const start = new Date(`${date}T${schedule.startTime}:00+05:30`).getTime();
+
+    const end = new Date(`${date}T${schedule.endTime}:00+05:30`).getTime();
+
+    return { start, end };
+  });
+
+  // An event is ongoing if the current time falls
+  // within any one of its scheduled sessions.
+  const isOngoing = sessions.some(
+    (session) => now >= session.start && now <= session.end,
+  );
+
+  if (isOngoing) return "ongoing";
+
+  // Upcoming if at least one session is yet to begin.
+  const isUpcoming = sessions.some((session) => now < session.start);
+
+  if (isUpcoming) return "upcoming";
+
+  // All scheduled sessions have ended.
+  return "completed";
+}
 
 export default function ClubEventsPage() {
   const router = useRouter();
@@ -42,72 +93,77 @@ export default function ClubEventsPage() {
   const [status, setStatus] = useState<EventStatusFilter>("all");
 
   // FETCH EVENTS
-  useEffect(() => {
-    async function fetchEvents() {
-      try {
-        setLoading(true);
+  const fetchEvents = useCallback(async () => {
+    try {
+      setLoading(true);
 
-        const response = await fetch("/api/events", {
-          credentials: "include",
-        });
+      const response = await fetch("/api/events", {
+        credentials: "include",
+        cache: "no-store",
+      });
 
-        const data = await response.json();
+      const data = await response.json();
 
-        if (!response.ok) {
-          throw new Error(data.error || "Unable to fetch events.");
-        }
+      if (!response.ok) {
+        throw new Error(data.error || "Unable to fetch events.");
+      }
 
-        const apiEvents: ApiEvent[] = Array.isArray(data.events)
-          ? data.events
-          : [];
+      const apiEvents: ApiEvent[] = Array.isArray(data.events)
+        ? data.events
+        : [];
 
-        const mappedEvents: EventCardData[] = apiEvents.map((event) => {
-          const eventDate = new Date(event.date);
-          const today = new Date();
+      const mappedEvents: EventCardData[] = apiEvents.map((event) => {
+        const eventDate = new Date(event.date);
+        const firstSchedule = event.schedules?.[0];
+        const eventStatus = getEventStatus(event.schedules);
 
-          today.setHours(0, 0, 0, 0);
+        return {
+          id: event.id,
+          title: event.title,
+          description: event.description,
+          image: event.posterUrl ?? undefined,
+          eventType: event.type,
+          csHours: event.csHours,
+          requestedCSHours: event.requestedCSHours,
+          csHoursRequestStatus: event.csHoursRequestStatus,
 
-          const normalizedEventDate = new Date(eventDate);
-          normalizedEventDate.setHours(0, 0, 0, 0);
+          category:
+            event.type === "CS" ? "Community Service" : "General Proficiency",
 
-          // The current database stores only one event date.
-          // Therefore, ongoing status cannot yet be determined reliably.
-          const eventStatus =
-            normalizedEventDate >= today ? "upcoming" : "completed";
+          date: firstSchedule
+            ? new Date(firstSchedule.date).toLocaleDateString("en-IN", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric",
+                timeZone: "UTC",
+              })
+            : eventDate.toLocaleDateString("en-IN"),
 
-          return {
-            id: event.id,
-            title: event.title,
-            description: event.description,
-            image: event.posterUrl ?? undefined,
-            category:
-              event.type === "CS" ? "Community Service" : "General Proficiency",
-            date: eventDate.toLocaleDateString("en-IN", {
-              day: "2-digit",
-              month: "short",
-              year: "numeric",
-            }),
-            time: eventDate.toLocaleTimeString("en-IN", {
+          time:
+            firstSchedule?.startTime ??
+            eventDate.toLocaleTimeString("en-IN", {
               hour: "2-digit",
               minute: "2-digit",
             }),
-            location: event.location,
-            registrations: event._count?.registrations ?? 0,
-            status: eventStatus,
-          };
-        });
 
-        setEvents(mappedEvents);
-        setError("");
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Something went wrong.");
-      } finally {
-        setLoading(false);
-      }
+          location: event.location,
+          registrations: event._count?.registrations ?? 0,
+          status: eventStatus,
+        };
+      });
+
+      setEvents(mappedEvents);
+      setError("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+    } finally {
+      setLoading(false);
     }
-
-    fetchEvents();
   }, []);
+
+  useEffect(() => {
+    void fetchEvents();
+  }, [fetchEvents]);
 
   // EVENT COUNTS
   const totalEvents = events.length;
@@ -257,7 +313,12 @@ export default function ClubEventsPage() {
         title="Create New Event"
         subtitle="Plan, organize and publish your club event."
       >
-        <CreateEventForm />
+        <CreateEventForm
+          onSuccess={async () => {
+            setCreateEventOpen(false);
+            await fetchEvents();
+          }}
+        />
       </SubmissionModal>
     </div>
   );

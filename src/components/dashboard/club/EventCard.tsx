@@ -11,6 +11,7 @@ import {
   UploadCloud,
   RotateCw,
   ArrowLeft,
+  Award,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -28,6 +29,10 @@ export interface EventCardData {
   image?: string;
   status: EventStatus;
   description?: string;
+  eventType: "CS" | "GP";
+  csHours: number | null;
+  requestedCSHours: number | null;
+  csHoursRequestStatus: "NOT_REQUIRED" | "PENDING" | "APPROVED" | "REJECTED";
 }
 
 interface EventCardProps {
@@ -210,6 +215,27 @@ export default function EventCard({
               <Users size={17} className="shrink-0 text-blue-600" />
               <span>{event.registrations} Registered Participants</span>
             </div>
+            {event.eventType === "CS" && (
+              <div className="flex items-center gap-3 rounded-xl border border-blue-100 bg-white/80 p-3">
+                <Award size={19} className="shrink-0 text-blue-600" />
+
+                <div>
+                  <p className="text-xs font-medium text-slate-500">
+                    Community Service Hours
+                  </p>
+
+                  <p className="mt-0.5 font-bold text-slate-900">
+                    {event.csHours !== null
+                      ? `${event.csHours} CS Hours`
+                      : event.requestedCSHours !== null
+                        ? `${event.requestedCSHours} Hours (Pending Approval)`
+                        : event.csHoursRequestStatus === "PENDING"
+                          ? "Awaiting Approval"
+                          : "To Be Confirmed"}
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="mt-auto space-y-2.5 pt-5">
